@@ -1,0 +1,1484 @@
+<title>看不見的戰場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: full-bleed canvas scene per step; a text layer (left / right / frame / top / layers) sits over a soft shade. Single dark look by choice. */
+:root {
+  --ink: #05080F;
+  --navy: #0A0F1E;
+  --panel: rgba(17,27,49,.8);
+  --line: #24406A;
+  --text: #E8EEF7;
+  --muted: #A9BAD0;
+  --cyan: #3DD6F5;
+  --orange: #FF9F43;
+  --f-display: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+  --f-latin: 'Space Grotesk', Arial, sans-serif;
+  --f-mono: 'JetBrains Mono', Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--ink); color: var(--text); font-family: var(--f-display); overflow: hidden; }
+#stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--ink); user-select: none; }
+#stage.nocursor { cursor: none; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* shades behind text */
+.shade { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s; }
+.shade.left { background: linear-gradient(90deg, rgba(5,8,15,.9) 0%, rgba(5,8,15,.7) 38%, rgba(5,8,15,0) 60%); }
+.shade.right { background: linear-gradient(270deg, rgba(5,8,15,.9) 0%, rgba(5,8,15,.7) 40%, rgba(5,8,15,0) 62%); }
+.shade.frame { background: linear-gradient(rgba(5,8,15,.88) 0%, rgba(5,8,15,0) 28%, rgba(5,8,15,0) 60%, rgba(5,8,15,.92) 82%); }
+.shade.top { background: linear-gradient(rgba(5,8,15,.7) 0%, rgba(5,8,15,0) 62%); }
+.shade.layers { background: linear-gradient(270deg, rgba(5,8,15,.75) 0%, rgba(5,8,15,0) 46%), linear-gradient(rgba(5,8,15,.6), rgba(5,8,15,0) 36%); }
+
+/* text layer */
+.panel { position: absolute; inset: 0; pointer-events: none; }
+.pc, .top, .bottom, .ltitle, .lcard { position: absolute; }
+.L-left .pc { left: 5vw; top: 50%; transform: translateY(-50%); width: min(44vw, 840px); }
+.L-right .pc { right: 5vw; top: 50%; transform: translateY(-50%); width: min(44vw, 840px); }
+.L-top .pc { left: 50%; top: 8vh; transform: translateX(-50%); width: min(88vw, 1400px); }
+.L-top .pc.center { text-align: center; }
+.L-frame .top { left: 5vw; top: 7vh; width: min(70vw, 1300px); }
+.L-frame .bottom { left: 5vw; right: 5vw; bottom: 10vh; }
+.L-layers .ltitle { left: 5vw; top: 8vh; width: min(38vw, 700px); }
+.L-layers .lcard { right: 5vw; width: min(40vw, 700px); }
+.lcard.c3 { top: 6vh; } .lcard.c2 { top: 37vh; } .lcard.c1 { top: 66vh; }
+
+.eb { font: 600 clamp(12px, 1vw, 19px)/1.4 var(--f-mono); letter-spacing: .14em; color: var(--cyan); margin: 0 0 .6em; }
+.panel h2 { font-weight: 800; font-size: clamp(26px, 2.9vw, 58px); line-height: 1.22; margin: 0; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+.panel h1 { font-weight: 900; font-size: clamp(34px, 4.6vw, 92px); line-height: 1.2; margin: 0; text-shadow: 0 2px 30px rgba(0,0,0,.7); }
+.panel h3 { font-size: clamp(18px, 1.7vw, 33px); font-weight: 700; line-height: 1.3; margin: 0 0 .35em; }
+.lead { font-size: clamp(15px, 1.3vw, 25px); color: var(--muted); line-height: 1.6; margin: .7em 0 0; text-shadow: 0 1px 16px rgba(0,0,0,.8); }
+.c { color: var(--cyan); } .o-t { color: var(--orange); }
+.card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 6px; padding: clamp(14px, 1.3vw, 26px); backdrop-filter: blur(6px); }
+.card.o { border-color: var(--orange); }
+.k { font: 600 clamp(11px, .9vw, 17px)/1.4 var(--f-mono); letter-spacing: .1em; color: var(--cyan); margin: 0 0 .5em; }
+.k.o { color: var(--orange); }
+.card p.t, p.t { font-size: clamp(14px, 1.15vw, 23px); line-height: 1.6; color: var(--muted); margin: 0; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 24px); }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1vw, 20px); margin-top: 1.1em; }
+.q { margin-top: 1em; padding: .8em 1em; border: 1.5px solid var(--line); border-radius: 6px; background: rgba(22,35,63,.85); font-size: clamp(14px, 1.2vw, 23px); line-height: 1.6; }
+.q.o { border-color: var(--orange); }
+.big { font: 700 clamp(64px, 9vw, 180px)/1 var(--f-latin); color: var(--cyan); margin-top: .2em; letter-spacing: -.02em; }
+.big em { font-style: normal; color: var(--orange); }
+.rows { display: flex; flex-direction: column; gap: .7em; margin-top: 1em; }
+.row { display: grid; grid-template-columns: 7.5em 1fr; gap: 1em; align-items: baseline; font-size: clamp(14px, 1.2vw, 23px); padding-top: .6em; border-top: 1px solid var(--line); }
+.row b { font-size: 1.1em; } .row span { color: var(--muted); }
+.pills { display: flex; flex-direction: column; gap: .5em; margin-top: .8em; }
+.pills span { display: block; padding: .5em .8em; border: 1.5px solid var(--line); border-radius: 6px; background: rgba(22,35,63,.85); font-size: clamp(13px, 1.1vw, 21px); }
+.stack { display: flex; flex-direction: column; gap: clamp(10px, 1vw, 18px); margin-top: 1.1em; }
+
+.tl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ev { border-top: 3px solid var(--line); padding: .9em 1.2em 0 0; }
+.date { font: 700 clamp(18px, 1.8vw, 34px)/1.2 var(--f-latin); color: var(--cyan); margin: 0; }
+.ev.o .date { color: var(--orange); }
+.pl { font-weight: 700; font-size: clamp(14px, 1.2vw, 23px); margin: .3em 0; }
+.ev p.t { font-size: clamp(12px, 1vw, 19px); }
+.in .ev { animation: evOn .6s ease both; animation-delay: var(--d); }
+.in .ev.o { animation-name: evOnO; }
+@keyframes evOn { from { opacity: .25; border-top-color: #24406A; } to { opacity: 1; border-top-color: #3DD6F5; } }
+@keyframes evOnO { from { opacity: .25; border-top-color: #24406A; } to { opacity: 1; border-top-color: #FF9F43; } }
+
+table.tb { width: 100%; border-collapse: collapse; font-size: clamp(14px, 1.2vw, 23px); background: rgba(10,15,30,.78); border-radius: 6px; overflow: hidden; }
+.tb th, .tb td { padding: .55em .9em; text-align: left; border-bottom: 1px solid var(--line); }
+.tb th { background: rgba(22,35,63,.95); color: var(--text); }
+.tb td { color: var(--muted); } .tb td.c { color: var(--cyan); }
+
+.items { display: flex; flex-direction: column; gap: 1em; margin-top: 1.2em; }
+.item { display: grid; grid-template-columns: auto 1fr; gap: 1em; align-items: start; }
+.num { font: 700 clamp(28px, 2.6vw, 50px)/1 var(--f-latin); color: var(--cyan); margin: 0; }
+.num.o { color: var(--orange); }
+.item p.t { font-size: clamp(13px, 1.08vw, 21px); }
+
+.steps { display: flex; flex-direction: column; margin-top: 1.1em; }
+.st-i { border-left: 3px solid var(--line); padding: 0 0 1em 1em; }
+.in .st-i { animation: stOn .6s ease both; animation-delay: var(--d); }
+.in .st-i.o { animation-name: stOnO; }
+@keyframes stOn { from { opacity: .25; border-left-color: #24406A; } to { opacity: 1; border-left-color: #3DD6F5; } }
+@keyframes stOnO { from { opacity: .25; border-left-color: #24406A; } to { opacity: 1; border-left-color: #FF9F43; } }
+.st-i h3 { font-size: clamp(16px, 1.4vw, 27px); }
+
+ul.lst { margin: .3em 0 0; padding-left: 1.2em; font-size: clamp(13px, 1.08vw, 21px); line-height: 1.6; }
+.players { display: flex; flex-wrap: wrap; gap: .5em; margin-top: 1em; }
+.players span { padding: .45em .8em; border: 1.5px solid var(--line); border-radius: 6px; background: rgba(22,35,63,.85); font-size: clamp(12px, 1vw, 19px); }
+.players b { color: var(--cyan); font-weight: 700; }
+
+.kws { display: flex; gap: 1em; justify-content: center; flex-wrap: wrap; margin-top: 1.6em; }
+.kws span { padding: .6em 1.1em; border: 1.5px solid var(--cyan); border-radius: 6px; background: rgba(10,15,30,.75); color: var(--cyan); font-weight: 700; font-size: clamp(15px, 1.4vw, 26px); }
+.qrow { display: grid; grid-template-columns: 3em 1fr; gap: 1em; align-items: center; padding: .8em 0; border-top: 1px solid var(--line); }
+.qrow p { font-size: clamp(16px, 1.6vw, 31px); font-weight: 500; margin: 0; line-height: 1.4; }
+.qa { font: 700 clamp(28px, 3vw, 58px)/1.2 var(--f-latin); color: var(--cyan); text-align: right; margin: .5em 0 0; }
+.refs { font-size: clamp(13px, 1.05vw, 20px); color: var(--muted); line-height: 1.75; padding-left: 1.2em; margin: 1em 0 0; }
+.refs i { color: var(--text); }
+
+/* scenes moved in from 誰該決定你能不能上網 */
+.shade.low { background: linear-gradient(0deg, rgba(2,10,12,.8) 0%, rgba(2,10,12,0) 55%); }
+.L-low .pc { left: max(5vw, 18px); bottom: 13vh; width: min(56vw, 780px); }
+.chip { display: inline-block; font-size: 13px; color: #9db5b2; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 2px 12px; margin-bottom: 14px; background: rgba(0,0,0,.35); }
+.t2 { font-size: clamp(15px, 1.6vw, 19px); color: #cfe0de; margin: 0 0 10px; max-width: 36em; line-height: 1.55; text-shadow: 0 1px 12px rgba(0,0,0,.8); }
+.n { font-family: var(--f-latin); font-weight: 700; }
+.bigr { font-size: clamp(64px, 11vw, 150px); line-height: 1; color: #ff3b30; }
+.hbars { display: grid; gap: 6px; margin: 10px 0 12px; max-width: 420px; }
+.hb { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 4em; align-items: center; gap: 10px; font-size: 14px; }
+.hb i { display: block; height: 12px; background: #ff3b30; border-radius: 2px; width: var(--w); }
+.in .hb i { animation: grow 1.4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 2.5s) + .1s); }
+@keyframes grow { from { width: 0; } }
+.hb b { font-family: var(--f-latin); text-align: right; white-space: nowrap; }
+
+.in .rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms + 150ms); }
+.in .rise.late { animation-delay: var(--d); }
+@keyframes rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+/* captions (opening film) */
+.cap { position: absolute; left: max(20px, 5vw); bottom: max(92px, 13vh); max-width: min(920px, calc(100% - 40px)); pointer-events: none; }
+.cap-main { font-weight: 700; font-size: clamp(22px, 3.3vw, 50px); line-height: 1.3; letter-spacing: .02em; text-wrap: balance; text-shadow: 0 2px 28px rgba(0,0,0,.7); transition: opacity .45s ease, transform .45s ease; }
+.cap-sub { margin-top: .7em; font: 600 clamp(11px, 1.2vw, 16px)/1.4 var(--f-mono); letter-spacing: .12em; color: var(--cyan); text-shadow: 0 1px 12px rgba(0,0,0,.8); transition: opacity .45s ease .12s; }
+.cap.out .cap-main { opacity: 0; transform: translateY(12px); }
+.cap.out .cap-sub { opacity: 0; }
+
+/* chrome */
+.hud { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; gap: 16px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  font: 400 12px/1.4 var(--f-mono); letter-spacing: .12em; color: rgba(232,238,247,.6); pointer-events: none; transition: opacity .4s; }
+.hud b { color: var(--cyan); font-weight: 600; }
+.intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at center, rgba(5,8,15,.35), rgba(5,8,15,.85));
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); text-align: center; cursor: pointer; }
+.big-play { width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--cyan); background: rgba(61,214,245,.12); color: var(--cyan); display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 40px rgba(61,214,245,.35); }
+.big-play svg { width: 36px; height: 36px; margin-left: 6px; }
+.intro-eyebrow { font: 600 13px var(--f-mono); letter-spacing: .2em; color: var(--cyan); margin: 0; }
+.intro-t { font-weight: 900; font-size: clamp(28px, 5vw, 64px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.intro-t span { color: var(--cyan); }
+.intro-s { font-size: clamp(13px, 1.4vw, 16px); color: var(--muted); margin: 0; line-height: 1.7; }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px;
+  padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(5,8,15,0), rgba(5,8,15,.9)); transition: opacity .4s; }
+.bar.hide, .hud.hide { opacity: 0; }
+.ctl { flex: none; height: 36px; min-width: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--text); display: grid; place-items: center; cursor: pointer; font: 600 12px var(--f-mono); }
+.ctl svg { width: 18px; height: 18px; }
+.ctl[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+.segs { flex: 1; min-width: 0; display: flex; gap: 3px; align-items: center; }
+.seg { flex: 1 1 0; min-width: 0; height: 22px; border: 0; padding: 0; background: transparent; cursor: pointer; display: flex; align-items: center; }
+.seg::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); }
+.seg.s-A::before { background: rgba(61,214,245,.3); } .seg.s-B::before { background: rgba(255,159,67,.32); } .seg.s-C::before { background: rgba(160,140,255,.35); }
+.seg.done::before { opacity: 1; background: rgba(232,238,247,.55); }
+.seg.on::before { height: 8px; background: var(--cyan); box-shadow: 0 0 10px rgba(61,214,245,.8); }
+.btn:focus-visible, .ctl:focus-visible, .seg:focus-visible, .big-play:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.notes { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 70px; width: min(520px, calc(100% - 32px)); max-height: 40vh; overflow: auto;
+  background: rgba(10,15,30,.94); border: 1.5px solid var(--orange); border-radius: 6px; padding: 14px 16px; font-size: 15px; line-height: 1.7; color: var(--text); user-select: text; }
+.notes b { display: block; font: 600 12px var(--f-mono); letter-spacing: .12em; color: var(--orange); margin-bottom: 6px; }
+
+@media (prefers-reduced-motion: reduce) { .in .rise, .in .ev, .in .st-i { animation-duration: .01s; animation-delay: 0s; } }
+@media (max-width: 760px) {
+  .panel { overflow-y: auto; pointer-events: auto; padding: 48px 16px 88px; background: rgba(5,8,15,.6); }
+  .panel .pc, .panel .top, .panel .bottom, .panel .ltitle, .panel .lcard { position: static; transform: none; width: auto; margin-bottom: 14px; }
+  .cols3, .cols2, .tl { grid-template-columns: 1fr; gap: 10px; }
+  .ev { padding-bottom: .6em; }
+  .row { grid-template-columns: 1fr; gap: .2em; }
+  .hud span:last-child { display: none; }
+}
+</style>
+
+<div id="stage">
+  <canvas id="cv" role="img" aria-label="報告動畫畫面"></canvas>
+  <div class="shade" id="shade"></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+  <div class="cap out" id="cap"><div class="cap-main" id="capMain"></div><div class="cap-sub" id="capSub"></div></div>
+  <div class="hud" id="hud"><span id="hudL"><b>開場</b> ・ 全組</span><span id="hudR">01 / 21</span></div>
+  <aside class="notes" id="notes" hidden><b>講者備註</b><span id="notesText"></span></aside>
+
+  <div class="intro" id="intro">
+    <button class="big-play" id="bigPlay" type="button" aria-label="開始報告"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
+    <p class="intro-eyebrow">國際政治經濟學 ・ 小組報告</p>
+    <p class="intro-t">看不見的<span>數位基礎設施</span>霸權</p>
+    <p class="intro-s">開場動畫會自動播放，之後每一頁由講者翻頁<br>→ / 空白鍵 / 點擊：下一頁 ・ ←：上一頁 ・ N：講者備註 ・ F：全螢幕</p>
+  </div>
+
+  <div class="bar" id="bar">
+    <button class="ctl" id="prev" type="button" aria-label="上一頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+    <button class="ctl" id="next" type="button" aria-label="下一頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+    <div class="segs" id="segs"></div>
+    <button class="ctl" id="noteBtn" type="button" aria-pressed="false" aria-label="講者備註">備註</button>
+    <button class="ctl" id="fs" type="button" aria-label="全螢幕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+</div>
+
+<script src="land.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+/* ================= helpers ================= */
+const DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function vignette(a) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+function glowDot(x, y, r, rgb, a) { if (r <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.35, `rgba(${rgb},${a * .45})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+function fitFont(text, weight, size, fam, maxW) { let s = size; ctx.font = `${weight} ${s}px ${fam}`; while (ctx.measureText(text).width > maxW && s > 6) { s *= .93; ctx.font = `${weight} ${s}px ${fam}`; } return s; }
+function poly(pts, upto) { const n = upto == null ? pts.length : Math.max(2, Math.min(pts.length, upto)); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
+function glowLine(pts, rgb, w, a = 1, upto) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = `rgba(${rgb},${.16 * a})`; ctx.lineWidth = w * 3.6; poly(pts, upto);
+  ctx.strokeStyle = `rgba(${rgb},${.9 * a})`; ctx.lineWidth = w; poly(pts, upto);
+  ctx.restore();
+}
+const at = (pts, f) => pts[Math.max(0, Math.min(pts.length - 1, Math.floor(f * (pts.length - 1))))];
+function arcPts(p1, p2, bend = .16, n = 48) {
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1], d = Math.hypot(dx, dy) || 1;
+  let nx = -dy / d, ny = dx / d; if (ny > 0) { nx = -nx; ny = -ny; }
+  const c = [(p1[0] + p2[0]) / 2 + nx * d * bend, (p1[1] + p2[1]) / 2 + ny * d * bend];
+  const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, m = 1 - t; pts.push([m * m * p1[0] + 2 * m * t * c[0] + t * t * p2[0], m * m * p1[1] + 2 * m * t * c[1] + t * t * p2[1]]); }
+  return pts;
+}
+function label(text, x, y, o = {}) {
+  const size = o.size || Math.max(12, H * .019), fam = o.mono ? FM : FD;
+  ctx.font = `${o.weight || 700} ${size}px ${fam}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+  if (o.bg !== false) {
+    const w = ctx.measureText(text).width + size * .9, h = size * 1.7;
+    const bx = o.align === 'left' ? x - size * .45 : o.align === 'right' ? x - w + size * .45 : x - w / 2;
+    ctx.fillStyle = o.bg || 'rgba(5,11,22,.78)'; rr(bx, y - h / 2, w, h, 4); ctx.fill();
+  }
+  ctx.fillStyle = o.color || '#E8EEF7'; ctx.globalAlpha = o.a == null ? 1 : o.a; ctx.fillText(text, x, y); ctx.globalAlpha = 1;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+}
+const FD = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+const FM = '"JetBrains Mono",Consolas,monospace';
+const FB = 'Arial,"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
+
+/* ================= seeded data ================= */
+let R = rng(7);
+const MOTES = Array.from({ length: 70 }, () => ({ x: R(), y: R(), s: R(), p: R() }));
+R = rng(11);
+const STARS = Array.from({ length: 300 }, () => ({ x: R(), y: R(), s: R(), p: R() }));
+R = rng(21);
+const gauss = () => (R() + R() + R() - 1.5) * 1.6;
+const CENTERS = Array.from({ length: 48 }, () => ({ lat: lerp(-35, 60, R()), lon: R() * 360 }));
+const CITIES = Array.from({ length: 900 }, () => { const c = CENTERS[Math.floor(R() * CENTERS.length)]; return { lat: c.lat + gauss() * 4, lon: c.lon + gauss() * 6, b: .4 + R() * .6 }; });
+R = rng(31);
+const SPARKS = Array.from({ length: 46 }, () => ({ a: -Math.PI * (.05 + R() * .9), v: .35 + R(), c: R() }));
+R = rng(41);
+const SED = Array.from({ length: 48 }, () => ({ a: R(), b: R() }));
+R = rng(51);
+const BUBBLES = Array.from({ length: 24 }, () => ({ x: R(), s: R(), p: R(), d: R() }));
+const PLANES = 22, SPP = 48, SATN = PLANES * SPP;
+R = rng(61);
+const RANK = (() => { const idx = Array.from({ length: SATN }, (_, i) => i); for (let i = SATN - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } const rank = new Array(SATN); idx.forEach((v, k) => rank[v] = k); return rank; })();
+R = rng(71);
+const HUBN = Array.from({ length: 28 }, (_, k) => ({ a: k / 28 * Math.PI * 2 + R() * .2, r: .38 + R() * .62, p: R() }));
+R = rng(81);
+const BLDG = (() => { const out = []; let x = 0; while (x < 1) { const w = .015 + R() * .035; out.push({ x, w, h: .3 + R() * .7, dc: R() < .12, s: R() }); x += w + .002; } return out; })();
+
+/* ================= boring + tech slides ================= */
+function slideRect(hFrac, cyFrac) { const w = Math.min(W * .84, H * hFrac * 16 / 9); const h = w * 9 / 16; return { x: (W - w) / 2, y: H * cyFrac - h / 2, w, h }; }
+function boringAgenda(r, u) {
+  const { x, y, w, h } = r;
+  const title = '海底電纜與國家主權';
+  const n = clamp(Math.floor((u - .6) / .13), 0, title.length), tt = title.slice(0, n);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `700 ${h * .075}px ${FB}`; ctx.fillStyle = '#2b2b2b'; ctx.fillText(tt, x + w * .07, y + h * .19);
+  if (u < 4.6 && (u < 2 || Math.floor(u * 2.2) % 2 === 0)) { const tw = ctx.measureText(tt).width; ctx.fillRect(x + w * .07 + tw + 3, y + h * .125, Math.max(1.5, h * .004), h * .08); }
+  ctx.fillStyle = '#4472C4'; ctx.fillRect(x + w * .07, y + h * .245, w * .86, Math.max(2, h * .006));
+  const a = sm(2, 2.6, u); if (a <= 0) return;
+  ctx.globalAlpha = a; ctx.font = `${h * .046}px ${FB}`; ctx.fillStyle = '#555';
+  ['前言', '海底電纜是什麼', '相關案例', '結論', 'Q&A'].forEach((b, k) => ctx.fillText('•  ' + b, x + w * .08, y + h * (.37 + k * .095)));
+  const cx0 = x + w * .56, cy0 = y + h * .84, cw = w * .36, ch = h * .42;
+  ctx.fillStyle = '#888'; ctx.font = `${h * .034}px ${FB}`; ctx.textAlign = 'center'; ctx.fillText('圖表標題', cx0 + cw / 2, cy0 - ch - h * .03); ctx.textAlign = 'left';
+  ctx.fillStyle = '#e2e2e2'; for (let g = 0; g <= 4; g++) ctx.fillRect(cx0, cy0 - ch * g / 4, cw, 1);
+  const vals = [[.45, .3, .2], [.6, .42, .25], [.5, .55, .3], [.8, .5, .35]], cols = ['#4472C4', '#ED7D31', '#A5A5A5'], gw = cw / 4;
+  vals.forEach((gv, gi) => gv.forEach((v, bi) => { ctx.fillStyle = cols[bi]; ctx.fillRect(cx0 + gi * gw + gw * .17 + bi * gw * .22, cy0 - v * ch, gw * .2, v * ch); }));
+  ctx.fillStyle = '#aaa'; ctx.font = `${h * .03}px ${FB}`; ctx.textAlign = 'right'; ctx.fillText('2', x + w * .96, y + h * .95); ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+function boringTitle(r, u) {
+  const { x, y, w, h } = r, title = '看不見的數位基礎設施霸權';
+  const n = clamp(Math.floor((u - .4) / .11), 0, title.length), tt = title.slice(0, n);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = `700 ${h * .075}px ${FB}`; ctx.fillStyle = '#2b2b2b';
+  ctx.fillText(tt, x + w / 2, y + h * .47);
+  if (u < 3.4 && (u < 1.8 || Math.floor(u * 2.2) % 2 === 0)) { const tw = ctx.measureText(tt).width; ctx.fillRect(x + w / 2 + tw / 2 + 3, y + h * .405, Math.max(1.5, h * .004), h * .08); }
+  const a = sm(1.8, 2.3, u);
+  if (a > 0) { ctx.globalAlpha = a; ctx.font = `${h * .04}px ${FB}`; ctx.fillStyle = '#8a8a8a'; ctx.fillText('國際政治經濟學 期末報告', x + w / 2, y + h * .6); ctx.globalAlpha = 1; }
+  ctx.textAlign = 'left';
+}
+function techSlide(r, u) {
+  const { x, y, w, h } = r;
+  ctx.fillStyle = '#0A0F1E'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(61,214,245,.06)'; for (let k = 1; k < 16; k++) ctx.fillRect(x + w * k / 16, y, 1, h);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const gx = x + w * .8, gy = y + h * .42, gr = h * .2;
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#24406A'; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#1A2D4A'; [[gr * .4, gr], [gr * .75, gr], [gr, gr * .3]].forEach(([a, b]) => { ctx.beginPath(); ctx.ellipse(gx, gy, a, b, 0, 0, 7); ctx.stroke(); });
+  ctx.strokeStyle = '#FF9F43'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(gx - gr * .7, gy - gr * .3); ctx.quadraticCurveTo(gx, gy, gx + gr * .75, gy - gr * .45); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gx - gr * .75, gy + gr * .25); ctx.quadraticCurveTo(gx - gr * .1, gy + gr * .05, gx + gr * .7, gy + gr * .4); ctx.stroke();
+  ctx.save(); ctx.translate(gx, gy); ctx.rotate(-.32); ctx.setLineDash([5, 7]); ctx.strokeStyle = 'rgba(61,214,245,.85)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, gr * 1.3, gr * .45, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  const an = u * .9; glowDot(Math.cos(an) * gr * 1.3, Math.sin(an) * gr * .45, h * .03, '61,214,245', 1); ctx.restore();
+  ctx.font = `500 ${h * .032}px ${FM}`; ctx.fillStyle = '#3DD6F5'; ctx.fillText('// 國際政治經濟學 ・ 小組報告', x + w * .07, y + h * .24);
+  ctx.font = `900 ${h * .1}px ${FD}`; ctx.fillStyle = '#E8EEF7'; ctx.fillText('看不見的', x + w * .07, y + h * .4);
+  const p1 = '數位基礎設施'; ctx.fillStyle = '#3DD6F5'; ctx.fillText(p1, x + w * .07, y + h * .53);
+  const pw = ctx.measureText(p1).width; ctx.fillStyle = '#E8EEF7'; ctx.fillText('霸權', x + w * .07 + pw, y + h * .53);
+  fitFont('海底電纜與低軌衛星：國家主權 vs. 跨國科技巨頭', 500, h * .038, FD, w * .6);
+  ctx.fillStyle = '#A3B4CB'; ctx.fillText('海底電纜與低軌衛星：國家主權 vs. 跨國科技巨頭', x + w * .07, y + h * .65);
+  const mem = 'A ・ 物理層的脆弱性　　B ・ 私部門的權力擴張　　C ・ 太空中的主權爭議';
+  fitFont(mem, 500, h * .028, FD, w * .86); ctx.fillStyle = '#E8EEF7'; ctx.fillText(mem, x + w * .07, y + h * .79);
+  const ly = y + h * .9;
+  ctx.save(); ctx.shadowColor = 'rgba(61,214,245,.9)'; ctx.shadowBlur = 10; ctx.fillStyle = 'rgba(61,214,245,.85)'; ctx.fillRect(x + w * .07, ly, w * .86, 2); ctx.restore();
+  for (let k = 0; k < 3; k++) glowDot(x + w * .07 + ((u * .25 + k / 3) % 1) * w * .86, ly + 1, h * .025, '220,250,255', .9);
+}
+
+/* ================= ocean ================= */
+const seabedY = x => H * .865 + Math.sin(x * .004 + .5) * H * .012 + Math.sin(x * .013 + 1) * H * .005;
+const cableY = x => seabedY(x) - H * .01;
+function drawOcean(T, y0) {
+  if (y0 > 0) {
+    const g = ctx.createLinearGradient(0, 0, 0, y0);
+    g.addColorStop(0, '#131a33'); g.addColorStop(.55, '#3a3350'); g.addColorStop(1, '#d4905f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, y0);
+    const sx = W * .72, sy = y0 - H * .035;
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .32);
+    sg.addColorStop(0, 'rgba(255,196,130,.6)'); sg.addColorStop(.3, 'rgba(255,160,90,.18)'); sg.addColorStop(1, 'rgba(255,160,90,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, y0);
+    ctx.fillStyle = '#ffe0b3'; ctx.beginPath(); ctx.arc(sx, sy, H * .022, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(38,30,58,.42)';
+    for (let k = 0; k < 6; k++) { const cx = (((k * .23 + T * .004) % 1.3) - .15) * W, cy = y0 * (.22 + .13 * (k % 3)); ctx.beginPath(); ctx.ellipse(cx, cy, W * .2, H * .016, 0, 0, 7); ctx.fill(); }
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(0, Math.max(0, y0), W, H); ctx.clip();
+  const wg = ctx.createLinearGradient(0, y0, 0, H);
+  wg.addColorStop(0, '#137282'); wg.addColorStop(.25, '#0a4552'); wg.addColorStop(.7, '#04202a'); wg.addColorStop(1, '#020d13');
+  ctx.fillStyle = wg; ctx.fillRect(0, y0, W, H - y0);
+  const band = ctx.createLinearGradient(0, y0, 0, y0 + H * .05);
+  band.addColorStop(0, 'rgba(170,240,250,.28)'); band.addColorStop(1, 'rgba(170,240,250,0)');
+  ctx.fillStyle = band; ctx.fillRect(0, y0, W, H * .05);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 6; k++) {
+    const rx = W * (.08 + k * .17) + Math.sin(T * .5 + k * 1.7) * W * .03, L = H * .55;
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + L); g.addColorStop(0, 'rgba(120,220,235,.11)'); g.addColorStop(1, 'rgba(120,220,235,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(rx - W * .015, y0); ctx.lineTo(rx + W * .015, y0); ctx.lineTo(rx + W * .04, y0 + L); ctx.lineTo(rx - W * .09, y0 + L); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(190,245,255,.07)'; ctx.lineWidth = 1.2;
+  for (let k = 0; k < 26; k++) { const bx = ((k * .137 + T * .01) % 1) * W, by = y0 + H * .015 + (k % 5) * H * .028; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + W * .02, by + Math.sin(T * 2 + k) * 6, bx + W * .045, by); ctx.stroke(); }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const p of MOTES) {
+    const px = p.x * W + Math.sin(T * .3 + p.p * 6) * 10, py = y0 + ((((p.y - T * .008 * (.3 + p.s)) % 1) + 1) % 1) * (H - y0);
+    ctx.fillStyle = `rgba(190,235,245,${.12 + p.s * .22})`; ctx.fillRect(px, py, .8 + p.s * 1.6, .8 + p.s * 1.6);
+  }
+  const sg2 = ctx.createLinearGradient(0, H * .83, 0, H); sg2.addColorStop(0, '#1b4a4a'); sg2.addColorStop(1, '#061317');
+  ctx.fillStyle = sg2; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, seabedY(x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0a2226'; [.08, .27, .66, .9].forEach((f, k) => { ctx.beginPath(); ctx.ellipse(f * W, seabedY(f * W) + H * .012, H * (.03 + k % 2 * .02), H * .018, 0, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = '#0f3a35'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let k = 0; k < 15; k++) { const bx = (k * .071 + .02) * W, by = seabedY(bx) + 4, hh = H * (.035 + (k % 4) * .014); ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.sin(T * 1.2 + k) * 8, by - hh * .6, bx + Math.sin(T * 1.2 + k + .8) * 12, by - hh); ctx.stroke(); }
+  ctx.restore();
+  if (y0 > 0) {
+    ctx.strokeStyle = 'rgba(255,214,170,.55)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = 0; x <= W + 12; x += 12) { const yy = y0 + Math.sin(x * .02 + T * 2) * 1.5 + Math.sin(x * .007 - T) * 1.5; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,232,195,.75)'; for (let k = 0; k < 15; k++) { const gx = W * .72 + (k - 7) * W * .012 + Math.sin(T * 3 + k) * 4; ctx.fillRect(gx, y0 - 1, W * .008 * (1 - Math.abs(k - 7) / 8), 2); }
+  }
+}
+
+/* ================= anchor film ================= */
+const DROP = 3.2, LAND = 5.6;
+function shipGeom(u) { const L = Math.min(W * .26, H * .5); return { L, x: -.2 * W + u * .095 * W, bob: Math.sin(u * 1.3) * H * .004 }; }
+function anchorPos(u) {
+  const { L, x, bob } = shipGeom(u), y0 = H * .38;
+  const hx = x + L * .42, hy = y0 - L * .05 + bob, A = H * .055;
+  if (u < DROP) return { x: hx, y: hy + A * .3, hx, hy, A, state: 0 };
+  const p = easeOut((u - DROP) / (LAND - DROP));
+  const lag = u < LAND ? W * .02 * p : lerp(W * .02, W * .16, sm(0, 1, (u - LAND) / 3));
+  const ax = hx - lag;
+  return { x: ax, y: lerp(hy + A * .3, seabedY(ax) - A * .5, p), hx, hy, A, state: u < LAND ? 1 : 2 };
+}
+let hookCache = { k: '', v: 0 };
+function hookTime(XB) {
+  const key = W + 'x' + H; if (hookCache.k === key) return hookCache.v;
+  let lo = LAND, hi = 40; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (anchorPos(m).x < XB) lo = m; else hi = m; }
+  hookCache = { k: key, v: Math.max(hi, LAND + 1.9) }; return hookCache.v;
+}
+function cableXY(x, st) {
+  let X = x, Y = cableY(x);
+  if (st.u < st.hook) return [X, Y];
+  const w = Math.pow(clamp(1 - Math.abs(x - st.XB) / (W * .2)), 2);
+  if (st.u < st.snap) { const a = st.aNow; return [X + w * (a.x - st.XB), Y + w * (a.y + a.A * .45 - cableY(st.XB))]; }
+  const a = st.aSnap, k = st.u - st.snap, f = Math.exp(-k * 2.6) * Math.cos(k * 9), gap = W * .02 * (1 - Math.exp(-k * 5));
+  if (Math.abs(x - st.XB) < gap) return null;
+  return [X + w * (a.x - st.XB) * f, Y + w * (a.y + a.A * .45 - cableY(st.XB)) * f];
+}
+function drawCable(st) {
+  const pieces = [[]]; let prevX = -1e9;
+  for (let x = -16; x <= W + 16; x += 8) {
+    const p = cableXY(x, st), crosses = st.u >= st.snap && prevX < st.XB && x >= st.XB;
+    if (!p || crosses) { if (pieces[pieces.length - 1].length) pieces.push([]); }
+    if (p) pieces[pieces.length - 1].push(p); prevX = x;
+  }
+  const stroke = () => { for (const pc of pieces) if (pc.length > 1) poly(pc); };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0f2f36'; ctx.lineWidth = Math.max(3, H * .006); stroke();
+  const r = st.u > st.snap ? (st.u - st.snap) * W * .45 : -1;
+  ctx.save();
+  if (r > 0) { ctx.beginPath(); ctx.rect(-100, 0, st.XB - r + 100, H); ctx.rect(st.XB + r, 0, W + 100, H); ctx.clip(); }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(61,214,245,.16)'; ctx.lineWidth = H * .016; stroke();
+  ctx.strokeStyle = 'rgba(61,214,245,.85)'; ctx.lineWidth = Math.max(2, H * .0045); stroke();
+  ctx.strokeStyle = 'rgba(220,250,255,.9)'; ctx.lineWidth = Math.max(1, H * .0016); stroke();
+  if (st.u < st.snap) for (let k = 0; k < 7; k++) { const p = cableXY(((st.u * .14 + k / 7) % 1) * W, st); if (p) glowDot(p[0], p[1], H * .022, '220,250,255', .95); }
+  ctx.restore();
+  if (st.u > st.snap && st.u < st.snap + 2.2) {
+    const a = 1 - (st.u - st.snap) / 2.2; ctx.globalCompositeOperation = 'lighter';
+    for (const pc of pieces) { if (!pc.length) continue; const e = Math.abs(pc[0][0] - st.XB) < Math.abs(pc[pc.length - 1][0] - st.XB) ? pc[0] : pc[pc.length - 1]; glowDot(e[0], e[1], H * .02, '255,190,110', a * (.6 + .4 * Math.sin(st.u * 40))); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+function drawSediment(u) {
+  for (let k = 0; k < SED.length; k++) {
+    const b = LAND + .2 + k * .16, age = u - b; if (age < 0 || age > 2.6) continue;
+    const ap = anchorPos(b), s = SED[k];
+    ctx.fillStyle = `rgba(140,170,160,${.2 * (1 - age / 2.6)})`;
+    ctx.beginPath(); ctx.arc(ap.x + ap.A * .2 - age * W * .008 * (1 + s.a), ap.y + ap.A * .35 - age * H * .025 * (.5 + s.b), H * .006 + age * H * .02, 0, 7); ctx.fill();
+  }
+}
+function drawChain(a) {
+  if (a.state === 0) return;
+  const ex = a.x, ey = a.y - a.A * .5, sag = a.state === 1 ? H * .03 : H * .012;
+  ctx.lineCap = 'butt'; ctx.strokeStyle = '#141d24'; ctx.lineWidth = Math.max(2.5, H * .0055);
+  ctx.beginPath(); ctx.moveTo(a.hx, a.hy); ctx.quadraticCurveTo((a.hx + ex) / 2, (a.hy + ey) / 2 + sag, ex, ey); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,150,160,.55)'; ctx.lineWidth = Math.max(1, H * .002); ctx.setLineDash([H * .008, H * .006]); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawAnchorGlyph(x, y, A, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineCap = 'round';
+  const shape = () => {
+    ctx.beginPath(); ctx.arc(0, -A * .5, A * .09, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -A * .41); ctx.lineTo(0, A * .45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-A * .22, -A * .28); ctx.lineTo(A * .22, -A * .28); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, A * .05, A * .4, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  };
+  ctx.strokeStyle = '#1f2a32'; ctx.lineWidth = A * .13; shape();
+  ctx.fillStyle = '#1f2a32'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * A * .36, A * .2); ctx.lineTo(s * A * .5, A * .08); ctx.lineTo(s * A * .3, A * .3); ctx.closePath(); ctx.fill(); });
+  ctx.strokeStyle = 'rgba(130,165,180,.55)'; ctx.lineWidth = A * .03; ctx.translate(-A * .02, -A * .02); shape();
+  ctx.restore();
+}
+function drawShipSide(x, by, L) {
+  const hull = () => { ctx.beginPath(); ctx.moveTo(x - L * .5, by - L * .075); ctx.lineTo(x + L * .44, by - L * .075); ctx.lineTo(x + L * .5, by - L * .1); ctx.lineTo(x + L * .45, by + L * .055); ctx.quadraticCurveTo(x, by + L * .072, x - L * .47, by + L * .05); ctx.lineTo(x - L * .5, by - L * .01); ctx.closePath(); };
+  const cw = L * .055, ch = L * .035, pal = ['#6b3a30', '#2e4663', '#7d6232', '#36584a', '#4d4c5c'], cols = Math.floor(L * .66 / (cw * 1.05));
+  for (let c = 0; c < cols; c++) for (let r = 0; r < 2; r++) { ctx.fillStyle = pal[(c * 3 + r * 7) % 5]; ctx.fillRect(x - L * .32 + c * cw * 1.05, by - L * .075 - (r + 1) * ch, cw * .95, ch * .92); }
+  const bx = x - L * .46;
+  ctx.fillStyle = '#1a2230'; ctx.fillRect(bx, by - L * .245, L * .09, L * .17);
+  ctx.fillStyle = '#ffcf7a'; for (let k = 0; k < 4; k++) ctx.fillRect(bx + L * .008 + k * L * .02, by - L * .235, L * .012, L * .01);
+  ctx.fillStyle = '#232c3a'; ctx.fillRect(bx + L * .02, by - L * .3, L * .03, L * .055);
+  ctx.fillStyle = '#c8682e'; ctx.fillRect(bx + L * .02, by - L * .29, L * .03, L * .01);
+  ctx.fillStyle = '#0d131f'; hull(); ctx.fill();
+  ctx.save(); hull(); ctx.clip(); ctx.fillStyle = '#6e2a22'; ctx.fillRect(x - L, by - 1, L * 2, L * .02); ctx.fillStyle = 'rgba(10,70,82,.6)'; ctx.fillRect(x - L, by + 1, L * 2, L); ctx.restore();
+  glowDot(x + L * .48, by - L * .13, L * .03, '255,120,90', .9);
+}
+function drawSparks(st) {
+  const age = st.u - st.snap; if (age < 0 || age > 1.4) return;
+  const a = st.aSnap, tx = a.x, ty = a.y + a.A * .45, M = Math.min(W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  if (age < .6) glowDot(tx, ty, M * .12 * (1 - age), '255,200,140', 1 - age / .6);
+  ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (const s of SPARKS) {
+    const d = s.v * M * .18 * easeOut(age / 1.1), gr = age * age * H * .06, al = 1 - age / 1.4;
+    ctx.strokeStyle = s.c > .5 ? `rgba(255,190,110,${al})` : `rgba(255,255,240,${al})`;
+    ctx.beginPath(); ctx.moveTo(tx + Math.cos(s.a) * d * .8, ty + Math.sin(s.a) * d * .56 + gr); ctx.lineTo(tx + Math.cos(s.a) * d, ty + Math.sin(s.a) * d * .7 + gr); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  if (age < .22) { ctx.fillStyle = `rgba(255,240,220,${.28 * (1 - age / .22)})`; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ================= globe + satellites ================= */
+function v3(lat, lon, G) { const la = lat * DEG, lo = (lon + G.rot) * DEG; const x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo); const c = Math.cos(G.tilt), s = Math.sin(G.tilt); return [x, y * c - z * s, y * s + z * c]; }
+function orbitV(p, thDeg, G) {
+  const inc = 53 * DEG, Om = (p * (360 / PLANES) + G.rot) * DEG, th = thDeg * DEG;
+  const x = Math.cos(th), y = -Math.sin(th) * Math.sin(inc), z = Math.sin(th) * Math.cos(inc);
+  const x2 = x * Math.cos(Om) + z * Math.sin(Om), z2 = -x * Math.sin(Om) + z * Math.cos(Om), c = Math.cos(G.tilt), s = Math.sin(G.tilt);
+  return [x2, y * c - z2 * s, y * s + z2 * c];
+}
+const RS = 1.13;
+function drawStars(T, ymax = 1) { for (const s of STARS) { if (s.y > ymax) continue; ctx.fillStyle = `rgba(220,232,255,${(.2 + .5 * s.s) * (.7 + .3 * Math.sin(T * 2 + s.p * 9))})`; const r = .5 + s.s * 1.2; ctx.fillRect(s.x * W, s.y * H, r, r); } }
+function regionFx(x, y, z, regions) {
+  let am = 1, col = null;
+  if (!regions) return { am, col };
+  for (const r of regions) {
+    if (r.k <= 0) continue;
+    if (x * r.v[0] + y * r.v[1] + z * r.v[2] > r.cos) {
+      if (r.mode === 'on') { am = Math.min(1.6, am * (1 + .7 * r.k)); col = '170,255,255'; }
+      else { am *= 1 - .8 * r.k; col = '255,90,70'; }
+    }
+  }
+  return { am, col };
+}
+function drawGlobe(G, regions) {
+  const { cx, cy, R } = G;
+  let g = ctx.createRadialGradient(cx, cy, R * .95, cx, cy, R * 1.5); g.addColorStop(0, 'rgba(61,214,245,.2)'); g.addColorStop(1, 'rgba(61,214,245,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, 7); ctx.fill();
+  g = ctx.createRadialGradient(cx - R * .3, cy - R * .35, R * .05, cx, cy, R * 1.02); g.addColorStop(0, '#1a3d63'); g.addColorStop(.5, '#0b2038'); g.addColorStop(1, '#040b16');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  const base = Math.max(1, Math.min(R * .006, 3));
+  for (const c of CITIES) {
+    const [x, y, z] = v3(c.lat, c.lon, G); if (z < .05) continue;
+    const px = cx + x * R, py = cy - y * R; if (px < -5 || px > W + 5 || py < -5 || py > H + 5) continue;
+    let a = (.2 + .6 * z) * c.b;
+    if (regions) for (const r of regions) if (r.mode !== 'on' && r.k > 0 && x * r.v[0] + y * r.v[1] + z * r.v[2] > r.cos) a *= 1 - .9 * r.k;
+    ctx.fillStyle = `rgba(255,205,130,${a})`; const s = base * (.6 + c.b); ctx.fillRect(px - s / 2, py - s / 2, s, s);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+  const sh = ctx.createLinearGradient(cx - R * .4, cy - R * .4, cx + R, cy + R); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.5)');
+  ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.lineWidth = Math.max(1.5, Math.min(R * .012, 6)); ctx.strokeStyle = 'rgba(140,225,255,.55)'; ctx.shadowColor = 'rgba(61,214,245,.9)'; ctx.shadowBlur = Math.min(R * .08, 40); ctx.stroke(); ctx.restore();
+}
+function drawOrbits(G, a) {
+  if (a <= 0) return; ctx.strokeStyle = `rgba(61,214,245,${a})`; ctx.lineWidth = 1;
+  for (const p of [0, 4, 8, 12, 16, 20]) {
+    ctx.beginPath(); let pen = false;
+    for (let th = 0; th <= 360; th += 4) {
+      const [x, y, z] = orbitV(p, th, G); if (z < 0 && Math.hypot(x, y) * RS < 1) { pen = false; continue; }
+      const px = G.cx + x * RS * G.R, py = G.cy - y * RS * G.R; pen ? ctx.lineTo(px, py) : ctx.moveTo(px, py); pen = true;
+    }
+    ctx.stroke();
+  }
+}
+function drawSats(G, tt, count, regions) {
+  ctx.globalCompositeOperation = 'lighter';
+  const s = Math.max(1.4, Math.min(G.R * .009, 4));
+  for (let i = 0; i < SATN; i++) {
+    const rk = RANK[i]; if (rk >= count) continue;
+    const p = Math.floor(i / SPP), j = i % SPP, [x, y, z] = orbitV(p, j * (360 / SPP) + p * 7.3 + tt * 12, G);
+    if (z < 0 && Math.hypot(x, y) * RS < 1) continue;
+    const px = G.cx + x * RS * G.R, py = G.cy - y * RS * G.R; if (px < -5 || px > W + 5 || py < -5 || py > H + 5) continue;
+    const fx = regionFx(x, y, z, regions);
+    ctx.fillStyle = `rgba(${fx.col || '120,230,255'},${Math.min(1, (z > 0 ? .95 : .4) * clamp(count - rk) * fx.am)})`;
+    ctx.fillRect(px - s / 2, py - s / 2, s, s);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawSwitch(cx, cy, s, on, led) {
+  const w = s, h = s * 1.55, x = cx - w / 2, y = cy - h / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = s * .18; ctx.shadowOffsetY = s * .05;
+  const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#eef1f5'); g.addColorStop(1, '#c0c8d1');
+  ctx.fillStyle = g; rr(x, y, w, h, w * .1); ctx.fill(); ctx.restore();
+  [y + h * .07, y + h * .93].forEach(sy => { ctx.fillStyle = '#aab2bc'; ctx.beginPath(); ctx.arc(cx, sy, w * .035, 0, 7); ctx.fill(); ctx.fillStyle = '#8a929c'; ctx.fillRect(cx - w * .025, sy - 1, w * .05, 2); });
+  const slw = w * .42, slh = h * .5; ctx.fillStyle = '#8b949f'; rr(cx - slw / 2, cy - slh / 2, slw, slh, slw * .16); ctx.fill();
+  const lw = slw * .84, lh = slh * .48, ly = lerp(cy + slh / 2 - lh - slh * .04, cy - slh / 2 + slh * .04, clamp(on));
+  const lg = ctx.createLinearGradient(0, ly, 0, ly + lh); lg.addColorStop(0, '#ffffff'); lg.addColorStop(1, '#d3d9e0');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = s * .05; ctx.shadowOffsetY = s * .02; ctx.fillStyle = lg; rr(cx - lw / 2, ly, lw, lh, lw * .14); ctx.fill(); ctx.restore();
+  ctx.font = `600 ${Math.max(10, w * .085)}px ${FM}`; ctx.textAlign = 'center'; ctx.fillStyle = '#5b6470';
+  ctx.fillText('ON', cx, cy - slh / 2 - w * .05); ctx.fillText('OFF', cx, cy + slh / 2 + w * .12); ctx.textAlign = 'left';
+  const lx = x + w * .84, lyy = y + w * .13; if (led) glowDot(lx, lyy, w * .09, '62,224,138', .9);
+  ctx.fillStyle = led ? '#3ee08a' : '#5a2020'; ctx.beginPath(); ctx.arc(lx, lyy, w * .03, 0, 7); ctx.fill();
+}
+
+/* ================= maps ================= */
+const NODES = { tpe: [121.45, 25.18], tyo: [139.95, 34.95], hkg: [114.2, 22.25], sin: [103.85, 1.25], syd: [151.25, -33.9], lax: [-118.4, 33.9], nyc: [-73.9, 40.4], lon: [-4.55, 50.83], mrs: [5.35, 43.25], lis: [-9.4, 38.7], bom: [72.85, 18.95], jed: [39.15, 21.5], los: [3.4, 6.4], cpt: [18.4, -33.95], for: [-38.5, -3.7], mnl: [121.6, 15.75], mba: [39.7, -4.05], fra: [-2, 46.7], gum: [144.8, 13.4], bat: [120.9, 13.7],
+  hel: [24.95, 60.15], tll: [24.75, 59.45], ros: [12.1, 54.2], ltu: [21.05, 55.7], got: [18.75, 57.4], sue: [32.55, 29.9], dji: [43.1, 11.6], mat: [119.95, 26.15], twn: [121.4, 25.17], tws: [120.1, 23.1], png: [119.57, 23.57], kee: [121.75, 25.15], kee2: [126, 25.8] };
+const WORLD_NODES = ['tpe', 'tyo', 'hkg', 'sin', 'syd', 'lax', 'nyc', 'lon', 'mrs', 'lis', 'bom', 'jed', 'los', 'cpt', 'for', 'mnl', 'mba', 'fra', 'gum', 'bat'];
+const CABLES = [
+  ['hkg', 'tpe'], ['tpe', 'tyo'], ['sin', 'hkg'], ['bom', 'sin'], ['jed', 'bom'], ['mrs', 'jed'], ['tyo', 'lax'], ['lon', 'nyc'],
+  ['tpe', 'lax', 'PLCN ・ Google + Meta'], ['mnl', 'lax', 1], ['sin', 'syd'], ['syd', 'lax'], ['lis', 'nyc'], ['for', 'lis'], ['for', 'nyc'],
+  ['nyc', 'fra', 'Dunant ・ Google'], ['sin', 'bat'], ['hkg', 'bat'], ['tyo', 'gum'], ['gum', 'syd'],
+  ['lis', 'los', 1], ['los', 'cpt', '2Africa ・ Meta'], ['cpt', 'mba', 1], ['mba', 'jed', 1]
+];
+/* sea routes: waypoints (lon, lat) between the two landing points, so cables go around land (illustrative, not real routes) */
+const SUEZ = [[7, 40], [11.5, 37.6], [20, 34.3], [29, 32.2], [32.3, 31.4], [32.55, 29.9], [33.5, 28], [35.5, 25.5], [37.5, 23]];
+const ROUTES = {
+  'hkg-tpe': [[116, 21], [118.5, 22.6], [120, 24.2], [121, 25.45]],
+  'tpe-tyo': [[122.5, 26], [128, 29], [134, 32], [139, 34.3]],
+  'sin-hkg': [[105.5, 2.5], [109, 7], [112, 14], [114, 20]],
+  'bom-sin': [[72, 15], [76, 5.5], [81, 5], [92, 5.5], [95, 6.5], [98.5, 4.5], [101, 2.8], [103.3, 1.2]],
+  'jed-bom': [[41, 17], [43.3, 12.6], [48, 12.5], [55, 14], [63, 18], [70, 19]],
+  'mrs-jed': SUEZ,
+  'tyo-lax': [[150, 35], [180, 40], [-150, 38], [-125, 34]],
+  'lon-nyc': [[-10, 50], [-40, 47], [-60, 42]],
+  'tpe-lax': [[122.5, 25.6], [135, 28], [160, 33], [-160, 36], [-130, 34.5]],
+  'mnl-lax': [[125, 16], [150, 22], [-170, 30], [-135, 33]],
+  'sin-syd': [[105, 0], [106, -3], [105.8, -6.2], [104.5, -8], [112, -15], [113, -28], [115, -35.5], [130, -35.8], [143, -40.5], [150.5, -38]],
+  'syd-lax': [[160, -30], [180, -15], [-160, 0], [-135, 20]],
+  'lis-nyc': [[-20, 38], [-50, 39]],
+  'for-lis': [[-30, 5], [-20, 20], [-12, 33]],
+  'for-nyc': [[-40, 5], [-55, 20], [-68, 33]],
+  'nyc-fra': [[-50, 42], [-20, 46], [-6, 46.5]],
+  'sin-bat': [[108, 5], [116, 10.5], [120.3, 13.5]],
+  'hkg-bat': [[116, 19], [119.5, 15.5], [120.4, 13.9]],
+  'tyo-gum': [[142, 30]],
+  'gum-syd': [[152, 0], [157, -20], [153.5, -32]],
+  'lis-los': [[-12, 30], [-20, 20], [-19, 10], [-8, 3]],
+  'los-cpt': [[5, 0], [8, -10], [12, -25]],
+  'cpt-mba': [[22, -37], [33, -32], [41, -20], [41.5, -10]],
+  'mba-jed': [[45, 0], [51, 10], [44, 12], [43.3, 12.6], [41, 17]],
+  'lon-mrs': [[-6, 48.5], [-10, 43], [-9.8, 37], [-5.6, 35.95], [0, 37], [4, 40.5]],
+  'mrs-sue': SUEZ.slice(0, 5),
+  'sue-jed': SUEZ.slice(6),
+  'jed-dji': [[41, 17], [42.5, 14]],
+  'dji-bom': [[48, 12.3], [55, 14], [63, 18], [70, 19]],
+  'hel-ros': [[23, 59.6], [20.5, 58.6], [20, 57], [17.5, 55.6], [14.5, 54.8]]
+};
+function routeLL(a, b) {
+  let w = ROUTES[a + '-' + b]; if (w) return [NODES[a], ...w, NODES[b]];
+  w = ROUTES[b + '-' + a]; if (w) return [NODES[a], ...w.slice().reverse(), NODES[b]];
+  return [NODES[a], NODES[b]];
+}
+function smoothPts(P, n = 8) {
+  if (P.length < 3) { const out = []; for (let k = 0; k <= 24; k++) out.push([lerp(P[0][0], P[1][0], k / 24), lerp(P[0][1], P[1][1], k / 24)]); return out; }
+  const out = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || P[i + 1];
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t, f = j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3);
+      out.push([f(0), f(1)]);
+    }
+  }
+  out.push(P[P.length - 1]); return out;
+}
+const relLon = lon => ((((lon - 20) % 360) + 540) % 360) - 180;
+function worldRoute(a, b, M) {
+  const ll = routeLL(a, b), rels = [relLon(ll[0][0])];
+  for (let i = 1; i < ll.length; i++) rels.push(rels[i - 1] + ((((ll[i][0] - ll[i - 1][0]) % 360) + 540) % 360) - 180);
+  const pts = smoothPts(ll.map((p, i) => [M.cx + rels[i] / 180 * M.w / 2, M.cy - p[1] / 90 * M.h / 2]));
+  const paths = [pts];
+  if (rels.some(r => r > 180)) paths.push(pts.map(p => [p[0] - M.w, p[1]]));
+  if (rels.some(r => r < -180)) paths.push(pts.map(p => [p[0] + M.w, p[1]]));
+  return paths;
+}
+const projRoute = (a, b, P) => smoothPts(routeLL(a, b).map(p => P(p[0], p[1])));
+/* coastlines: Natural Earth (public domain) via world-atlas, loaded from land.js */
+function decodeRings(enc, mul) { return enc.map(a => { const r = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; r.push([x / mul, y / mul]); } return r; }); }
+const LANDW = typeof LAND_W !== 'undefined' ? decodeRings(LAND_W, 10) : [];
+const LANDR = (typeof LAND_R !== 'undefined' ? decodeRings(LAND_R, 20) : []).map(r => { const m = r.reduce((s, p) => s + p[0], 0) / r.length, off = 360 * Math.round((m - 60) / 360); return off ? r.map(p => [p[0] - off, p[1]]) : r; });
+function landStyle() { ctx.fillStyle = '#0c1a2b'; ctx.strokeStyle = 'rgba(61,214,245,.4)'; ctx.lineWidth = 1; ctx.lineJoin = 'round'; }
+function drawLandWorld(M, a = 1) {
+  if (!LANDW.length) return;
+  ctx.save(); ctx.globalAlpha = a; landStyle(); ctx.beginPath();
+  for (const r of LANDW) {
+    const off = relLon(r[0][0]) - (r[0][0] - 20);
+    for (const sh of [-M.w, 0, M.w]) { r.forEach(([lon, lat], i) => { const x = M.cx + (lon - 20 + off) / 180 * M.w / 2 + sh, y = M.cy - lat / 90 * M.h / 2; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
+  }
+  ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function drawLandProj(P, rings, a = 1) {
+  if (!rings.length) return;
+  ctx.save(); ctx.globalAlpha = a; landStyle(); ctx.beginPath();
+  for (const r of rings) { r.forEach(([lon, lat], i) => { const [x, y] = P(lon, lat); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
+  ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function worldArc(a, b, M) {
+  const A = NODES[a], B = NODES[b]; let ra = relLon(A[0]), rb = relLon(B[0]);
+  if (rb - ra > 180) rb -= 360; else if (ra - rb > 180) rb += 360;
+  const xy = (rl, lat) => [M.cx + rl / 180 * M.w / 2, M.cy - lat / 90 * M.h / 2];
+  const pts = arcPts(xy(ra, A[1]), xy(rb, B[1]));
+  const paths = [pts], sh = (rb > 180 || ra > 180) ? -M.w : (rb < -180 || ra < -180) ? M.w : 0;
+  if (sh) paths.push(pts.map(p => [p[0] + sh, p[1]]));
+  return paths;
+}
+function makeProj(b, box) {
+  const Lf = lon => b.pac && lon < 0 ? lon + 360 : lon;
+  const s = Math.min(box.w / (b.lon1 - b.lon0), box.h / (b.lat1 - b.lat0));
+  const ox = box.x + (box.w - (b.lon1 - b.lon0) * s) / 2, oy = box.y + (box.h - (b.lat1 - b.lat0) * s) / 2;
+  const P = (lon, lat) => [ox + (Lf(lon) - b.lon0) * s, oy + (b.lat1 - lat) * s];
+  P.node = k => P(NODES[k][0], NODES[k][1]);
+  P.grid = (step, a) => { ctx.fillStyle = `rgba(120,160,200,${a})`; for (let la = b.lat0; la <= b.lat1; la += step) for (let lo = b.lon0; lo <= b.lon1; lo += step) ctx.fillRect(ox + (lo - b.lon0) * s, oy + (b.lat1 - la) * s, 1.2, 1.2); };
+  return P;
+}
+function nodeDot(p, a = 1, col = '232,238,247') { ctx.fillStyle = `rgba(${col},${a})`; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(2, H * .004), 0, 7); ctx.fill(); }
+function pulseRing(p, T, col, a = 1, speed = .8, rmax = .03) { const ph = (T * speed) % 1; ctx.strokeStyle = `rgba(${col},${(1 - ph) * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], H * (.008 + rmax * ph), 0, 7); ctx.stroke(); }
+function darkBg(c1 = '#050b16', glow = true) {
+  ctx.fillStyle = c1; ctx.fillRect(0, 0, W, H);
+  if (glow) { const bg = ctx.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .6); bg.addColorStop(0, 'rgba(30,70,110,.28)'); bg.addColorStop(1, 'rgba(30,70,110,0)'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ================= OPENING scenes ================= */
+function sceneSlide(u, T) {
+  ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, W, H);
+  const p = ease((u - 5.4) / 3.4), wy = lerp(H * 1.02, H * .38, p);
+  if (p > 0) { ctx.globalAlpha = Math.min(1, p * 1.6); drawOcean(T, wy); ctx.globalAlpha = 1; }
+  const r = slideRect(.62, .44), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  ctx.save(); ctx.translate(cx, cy + p * H * .95); ctx.rotate(p * .2); const sc = 1 - p * .3; ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.fillStyle = '#FBFBFA'; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  boringAgenda(r, u);
+  if (p > 0) { ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = 'rgba(8,70,82,.62)'; ctx.fillRect(0, wy, W, H - wy); }
+  ctx.restore(); vignette(.5);
+}
+function sceneAnchor(u, T) {
+  const y0 = H * .38; drawOcean(T, y0);
+  const XB = W * .5, hook = hookTime(XB), snap = hook + 1.6;
+  const st = { u, XB, hook, snap, aNow: anchorPos(u), aSnap: anchorPos(snap) };
+  if (u < 4) { ctx.lineWidth = 1; for (const b of BUBBLES) { const age = u - b.d * 1.5; if (age < 0 || age > 2.5) continue; const bx = W * (.44 + b.x * .12) + Math.sin(age * 4 + b.p * 6) * 6, by = H * .98 - age * H * (.18 + b.s * .12); if (by < y0) continue; ctx.strokeStyle = `rgba(200,240,255,${.5 * (1 - age / 2.5)})`; ctx.beginPath(); ctx.arc(bx, by, 1.5 + b.s * 4, 0, 7); ctx.stroke(); } }
+  drawCable(st); drawSediment(u); drawChain(st.aNow);
+  drawAnchorGlyph(st.aNow.x, st.aNow.y, st.aNow.A, st.aNow.state === 2 ? -.5 : 0);
+  const sg = shipGeom(u); if (sg.x - sg.L / 2 < W + 10) drawShipSide(sg.x, H * .38 + sg.bob, sg.L);
+  drawSparks(st); vignette(.55);
+}
+function sceneCables(u) {
+  darkBg();
+  ctx.save(); const z = 1 + .06 * sm(0, 13, u); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+  const mw = Math.min(W * .98, H * 1.75), M = { cx: W / 2, cy: H * .44, w: mw, h: mw / 2 };
+  ctx.fillStyle = 'rgba(120,160,200,.14)';
+  for (let lat = -55; lat <= 75; lat += 5) for (let lon = -180; lon < 180; lon += 5) ctx.fillRect(M.cx + lon / 180 * M.w / 2, M.cy - lat / 90 * M.h / 2, 1.2, 1.2);
+  drawLandWorld(M, sm(0, .8, u));
+  const labels = [];
+  CABLES.forEach(([a, b, own], k) => {
+    const prog = easeOut((u - (.5 + k * .2)) / 1.1); if (prog <= 0) return;
+    const o = own ? sm(7, 8.2, u) : 0, col = `${Math.round(lerp(61, 255, o))},${Math.round(lerp(214, 159, o))},${Math.round(lerp(245, 67, o))}`;
+    worldRoute(a, b, M).forEach((pts, pi) => {
+      glowLine(pts, col, Math.max(1.2, H * .0022), 1, Math.max(2, Math.floor(prog * pts.length)));
+      if (prog >= 1) { ctx.globalCompositeOperation = 'lighter'; const q = at(pts, (u * .4 + k * .37) % 1); glowDot(q[0], q[1], H * .014, '230,250,255', .9); ctx.globalCompositeOperation = 'source-over'; }
+      if (typeof own === 'string' && prog >= 1 && pi === 0) labels.push([own, at(pts, .5)]);
+    });
+  });
+  const na = sm(.3, 1, u);
+  for (const k of WORLD_NODES) { const [lon, lat] = NODES[k]; nodeDot([M.cx + relLon(lon) / 180 * M.w / 2, M.cy - lat / 90 * M.h / 2], na); }
+  const tw = NODES.tpe, tp = [M.cx + relLon(tw[0]) / 180 * M.w / 2, M.cy - tw[1] / 90 * M.h / 2];
+  pulseRing(tp, u, '255,159,67', na); nodeDot(tp, 1, '255,159,67');
+  label('台灣', tp[0] + H * .03, tp[1] - H * .02, { color: '#FF9F43', a: na, bg: false, size: Math.max(13, H * .024) });
+  const la = sm(7.6, 8.6, u);
+  if (la > 0) for (const [t, p] of labels) { if (p[0] < 0 || p[0] > W) continue; label(t, clamp(p[0], 90, W - 90), p[1] - H * .03, { mono: true, weight: 600, color: '#FF9F43', a: la, size: Math.max(11, H * .018) }); }
+  ctx.restore(); vignette(.6);
+}
+function sceneOrbit(u, T) {
+  ctx.fillStyle = '#03060c'; ctx.fillRect(0, 0, W, H); drawStars(T);
+  const R0 = Math.min(W, H) * .3, k = lerp(2.6, 1, ease(u / 3.4));
+  const G = { cx: W / 2, cy: H * .46 + (k - 1) * R0 * .9, R: R0 * k, rot: -40 + u * 5, tilt: .38 };
+  drawGlobe(G, null); drawOrbits(G, .09 * sm(1.5, 3, u)); drawSats(G, u, SATN * sm(1.6, 8.6, u), null); vignette(.5);
+}
+function sceneSwitch(u, T) {
+  ctx.fillStyle = '#03060c'; ctx.fillRect(0, 0, W, H); drawStars(T);
+  const port = W < H * .95;
+  const G = port ? { cx: W / 2, cy: H * .28, R: Math.min(W * .34, H * .19) } : { cx: W * .33, cy: H * .44, R: Math.min(W * .22, H * .3) };
+  G.rot = 10 + u * 3; G.tilt = .38;
+  const sw = port ? { x: W / 2, y: H * .57, s: Math.min(W * .24, H * .12) } : { x: W * .72, y: H * .42, s: Math.min(W * .14, H * .23) };
+  const FLIP = 3, k = sm(FLIP, FLIP + 1, u), rv = v3(46, -1.5, G), regions = [{ v: rv, cos: Math.cos(26 * DEG), k, mode: 'off' }];
+  drawGlobe(G, regions); drawOrbits(G, .07); drawSats(G, u + 13, SATN, regions);
+  const rx = G.cx + rv[0] * G.R, ry = G.cy - rv[1] * G.R;
+  ctx.save(); ctx.setLineDash([8, 8]); ctx.lineDashOffset = u < FLIP ? -T * 40 : -FLIP * 40;
+  ctx.strokeStyle = u < FLIP ? 'rgba(61,214,245,.75)' : `rgba(255,90,70,${.75 - .45 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry);
+  if (port) ctx.bezierCurveTo(rx + W * .25, ry + H * .1, sw.x + W * .3, sw.y - sw.s, sw.x + sw.s * .5, sw.y - sw.s * .5);
+  else ctx.bezierCurveTo(rx + W * .15, ry - H * .15, sw.x - W * .2, sw.y, sw.x - sw.s * .5, sw.y);
+  ctx.stroke(); ctx.restore();
+  glowDot(rx, ry, G.R * .08, u < FLIP ? '61,214,245' : '255,90,70', .9);
+  if (k > 0) {
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = `rgba(255,95,75,${.9 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rx, ry, G.R * .44 * (1 + .04 * Math.sin(T * 4)), 0, 7); ctx.stroke(); ctx.restore();
+    label('克里米亞附近', rx, ry - G.R * .5, { color: '#FF7864', a: k, bg: false, size: Math.max(13, H * .022) });
+  }
+  drawSwitch(sw.x, sw.y, sw.s, u > FLIP ? 1 - easeOut((u - FLIP) / .22) : 1, u < FLIP + .05);
+  const ra = u - FLIP; if (ra > 0 && ra < .7) { ctx.strokeStyle = `rgba(232,238,247,${.6 * (1 - ra / .7)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.s * (.5 + ra * 1.4), 0, 7); ctx.stroke(); }
+  vignette(.5);
+}
+function sceneTitle(u) {
+  ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, W, H);
+  const r = slideRect(.6, .43);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.fillStyle = '#FBFBFA'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore();
+  boringTitle(r, u);
+  const p = ease((u - 3.4) / 1.6);
+  if (p > 0) {
+    const wx = r.x + r.w * p;
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, wx - r.x, r.h); ctx.clip(); techSlide(r, u); ctx.restore();
+    if (p < 1) { ctx.save(); ctx.shadowColor = 'rgba(61,214,245,1)'; ctx.shadowBlur = 24; ctx.fillStyle = '#bff4ff'; ctx.fillRect(wx - 1.5, r.y - r.h * .08, 3, r.h * 1.16); ctx.restore(); glowDot(wx, r.y + r.h * .5, r.h * .5, '61,214,245', .25); }
+    else { ctx.save(); ctx.strokeStyle = 'rgba(61,214,245,.35)'; ctx.lineWidth = 1.5; ctx.shadowColor = 'rgba(61,214,245,.6)'; ctx.shadowBlur = 30; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.restore(); }
+  }
+  vignette(.45);
+}
+
+/* ================= CONTENT scenes ================= */
+// 01 hook: layers of glowing cables in deep water
+function sceneHook(u, T) {
+  drawOcean(T, -H * .3);
+  for (let k = 0; k < 6; k++) {
+    const f = k / 5, yb = H * (.42 + f * .4), pts = [];
+    for (let x = -20; x <= W + 20; x += 10) pts.push([x, yb + Math.sin(x * .0026 + k * 1.3) * H * .025]);
+    const prog = easeOut((u - .2 - k * .12) / 1.6);
+    if (prog <= 0) continue;
+    glowLine(pts, '61,214,245', 1 + f * 3, .35 + .65 * f, Math.floor(prog * pts.length));
+    if (prog >= 1) { ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 3; j++) { const q = at(pts, (T * (.05 + .02 * k) + j / 3 + k * .1) % 1); glowDot(q[0], q[1], H * (.01 + f * .015), '230,250,255', .5 + .5 * f); } ctx.globalCompositeOperation = 'source-over'; }
+  }
+  vignette(.5);
+}
+// 02 layers: space / companies / sea
+function sceneLayers(u, T) {
+  const b1 = H * .34, b2 = H * .62;
+  let g = ctx.createLinearGradient(0, 0, 0, b1); g.addColorStop(0, '#02050b'); g.addColorStop(1, '#0a1630'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, b1);
+  drawStars(T, .33);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, b1); ctx.clip();
+  const ocx = W * .5, ocy = b1 + H * .55, orx = W * .8, ory = H * .66;
+  ctx.setLineDash([4, 8]); ctx.strokeStyle = 'rgba(61,214,245,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(ocx, ocy, orx, ory, 0, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 16; k++) { const a = Math.PI + ((k / 16 + T * .015) % 1) * Math.PI; glowDot(ocx + Math.cos(a) * orx, ocy + Math.sin(a) * ory, H * .012, '140,235,255', .9); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.restore();
+  g = ctx.createLinearGradient(0, b1, 0, b2); g.addColorStop(0, '#0c1a33'); g.addColorStop(1, '#22324f'); ctx.fillStyle = g; ctx.fillRect(0, b1, W, b2 - b1);
+  for (const b of BLDG) {
+    const bx = b.x * W, bw = b.w * W, bh = (b.dc ? .25 : b.h) * (b2 - b1) * .8, by = b2 - bh;
+    ctx.fillStyle = b.dc ? '#0f1b30' : '#0a1222'; ctx.fillRect(bx, by, bw, bh);
+    if (b.dc) { ctx.fillStyle = 'rgba(61,214,245,.75)'; for (let r = 0; r < 3; r++) ctx.fillRect(bx + 3, by + bh * (.25 + r * .25), bw - 6, 2); }
+    else { ctx.fillStyle = 'rgba(255,207,122,.55)'; for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) { if ((r * 7 + c * 3 + Math.floor(b.s * 10)) % 4) continue; ctx.fillRect(bx + bw * (.2 + c * .25), by + bh * (.1 + r * .14), Math.max(1.5, bw * .1), Math.max(1.5, bh * .04)); } }
+  }
+  g = ctx.createLinearGradient(0, b2, 0, H); g.addColorStop(0, '#0b4a57'); g.addColorStop(1, '#020d13'); ctx.fillStyle = g; ctx.fillRect(0, b2, W, H - b2);
+  ctx.fillStyle = '#0a2226'; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, H * .95 + Math.sin(x * .005) * H * .012); ctx.lineTo(W, H); ctx.fill();
+  const cp = []; for (let x = -10; x <= W + 10; x += 10) cp.push([x, H * .93 + Math.sin(x * .005) * H * .012]);
+  glowLine(cp, '61,214,245', Math.max(2, H * .004));
+  ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 5; j++) { const q = at(cp, (T * .08 + j / 5) % 1); glowDot(q[0], q[1], H * .02, '230,250,255', .9); } ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(61,214,245,.35)'; ctx.fillRect(0, b1, W, 1); ctx.fillRect(0, b2, W, 1);
+  ctx.fillStyle = '#05080F';
+  ctx.globalAlpha = 1 - sm(.0, .8, u); ctx.fillRect(0, b2, W, H - b2);
+  ctx.globalAlpha = 1 - sm(.4, 1.2, u); ctx.fillRect(0, b1, W, b2 - b1);
+  ctx.globalAlpha = 1 - sm(.8, 1.6, u); ctx.fillRect(0, 0, W, b1);
+  ctx.globalAlpha = 1;
+}
+// 03 theory: hub network, monitor then cut
+function sceneHub(u, T) {
+  darkBg('#050a14'); drawStars(T);
+  const hx = W * .7, hy = H * .5, Rn = Math.min(W * .25, H * .38);
+  const mon = sm(2, 2.8, u), cut = sm(4.5, 5.2, u);
+  HUBN.forEach((n, k) => {
+    const nx = hx + Math.cos(n.a) * n.r * Rn, ny = hy + Math.sin(n.a) * n.r * Rn * .8, isCut = k % 3 === 0;
+    const app = sm(.2 + k * .04, .7 + k * .04, u); if (app <= 0) return;
+    const pts = [[nx, ny], [hx, hy]];
+    if (isCut && cut > 0) { ctx.save(); ctx.setLineDash([5, 6]); ctx.strokeStyle = `rgba(255,90,70,${.75 * cut})`; ctx.lineWidth = 1.5; poly(pts); ctx.restore(); }
+    else glowLine(pts, '61,214,245', 1.2, .55 * app);
+    if (!(isCut && cut > .5) && app >= 1) { ctx.globalCompositeOperation = 'lighter'; const f = (T * .5 + n.p) % 1; glowDot(lerp(nx, hx, f), lerp(ny, hy, f), H * .012, mon > .5 ? '255,220,160' : '220,250,255', .9); ctx.globalCompositeOperation = 'source-over'; }
+    nodeDot([nx, ny], app, isCut && cut > 0 ? '255,110,90' : '232,238,247');
+  });
+  ctx.globalCompositeOperation = 'lighter'; glowDot(hx, hy, Rn * .35, '61,214,245', .5); ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#E8F8FF'; ctx.beginPath(); ctx.arc(hx, hy, Rn * .06, 0, 7); ctx.fill();
+  label('樞紐節點', hx, hy + Rn * .16, { color: '#3DD6F5' });
+  if (mon > 0) {
+    ctx.save(); ctx.strokeStyle = `rgba(255,210,150,${.85 * mon})`; ctx.lineWidth = 3; const a0 = T * 2;
+    ctx.beginPath(); ctx.arc(hx, hy, Rn * .2, a0, a0 + 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(hx, hy, Rn * .2, a0 + Math.PI, a0 + Math.PI + 1.6); ctx.stroke(); ctx.restore();
+    label('監看：資訊都流經這裡', hx, hy - Rn * .3, { color: '#FFD296', a: mon });
+  }
+  if (cut > 0) label('阻斷：切掉對手的連線', hx + Rn * .55, hy + Rn * .72, { color: '#FF7864', a: cut });
+  vignette(.5);
+}
+// A1 anatomy: land - sea - land profile
+function sceneAnatomy(u, T) {
+  const ys = H * .4, landY = H * .37, yb = H * .62, x1 = W * .14, x2 = W * .26, x3 = W * .74, x4 = W * .86;
+  const gY = x => x < x1 ? landY : x < x2 ? lerp(landY, yb, ease((x - x1) / (x2 - x1))) : x < x3 ? yb + Math.sin((x - x2) / (x3 - x2) * Math.PI * 3) * H * .008 : x < x4 ? lerp(yb, landY, ease((x - x3) / (x4 - x3))) : landY;
+  let g = ctx.createLinearGradient(0, 0, 0, ys); g.addColorStop(0, '#060b17'); g.addColorStop(1, '#14223f'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, ys);
+  g = ctx.createLinearGradient(0, ys, 0, yb); g.addColorStop(0, '#0f5e6b'); g.addColorStop(1, '#04202a'); ctx.fillStyle = g; ctx.fillRect(0, ys, W, H - ys);
+  g = ctx.createLinearGradient(0, landY, 0, H); g.addColorStop(0, '#1d2731'); g.addColorStop(1, '#0a0f14'); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, gY(x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#34485a'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let x = 0; x <= W + 8; x += 8) x ? ctx.lineTo(x, gY(x)) : ctx.moveTo(x, gY(x)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(170,230,240,.5)'; ctx.beginPath(); ctx.moveTo(x1 + W * .03, ys); ctx.lineTo(x4 - W * .03, ys); ctx.stroke();
+  const dcs = [W * .065, W * .935], lss = [W * .125, W * .875];
+  dcs.forEach(dx => { const w = W * .05, h = H * .07; ctx.fillStyle = '#16233F'; ctx.fillRect(dx - w / 2, landY - h, w, h); ctx.fillStyle = 'rgba(61,214,245,.8)'; for (let r = 0; r < 3; r++) ctx.fillRect(dx - w / 2 + 4, landY - h + h * (.25 + r * .25), w - 8, 2); });
+  lss.forEach(lx => { const w = W * .022, h = H * .035; ctx.fillStyle = '#5a3416'; ctx.fillRect(lx - w / 2, landY - h, w, h); ctx.strokeStyle = '#FF9F43'; ctx.lineWidth = 1.5; ctx.strokeRect(lx - w / 2, landY - h, w, h); });
+  const sx = W * .5 + Math.sin(T * .2) * W * .04, L = Math.min(W * .1, H * .2); drawShipSide(sx, ys, L);
+  const pts = []; for (let x = W * .065; x <= W * .935; x += 6) pts.push([x, gY(x) - H * .005]);
+  const prog = easeOut((u - .3) / 2.2);
+  glowLine(pts, '61,214,245', Math.max(2, H * .004), 1, Math.floor(prog * pts.length));
+  if (prog >= 1) { ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 5; j++) { const q = at(pts, (T * .09 + j / 5) % 1); glowDot(q[0], q[1], H * .018, '230,250,255', .9); } ctx.globalCompositeOperation = 'source-over'; }
+  const reps = [.32, .4, .48, .56, .64, .7].map(f => W * f), ra = sm(2, 2.6, u);
+  ctx.globalAlpha = ra; reps.forEach(rx => { ctx.fillStyle = '#bff4ff'; rr(rx - H * .01, gY(rx) - H * .012, H * .02, H * .012, 3); ctx.fill(); }); ctx.globalAlpha = 1;
+  const la = sm(2.4, 3.2, u), fs = Math.max(12, H * .02);
+  if (la > 0) {
+    label('資料中心', dcs[0], landY - H * .1, { a: la, size: fs }); label('資料中心', dcs[1], landY - H * .1, { a: la, size: fs });
+    label('登陸站', lss[0] + W * .02, landY - H * .065, { a: la, color: '#FF9F43', size: fs }); label('登陸站', lss[1] - W * .02, landY - H * .065, { a: la, color: '#FF9F43', size: fs });
+    label('中繼器（每隔數十公里）', reps[1], gY(reps[1]) - H * .045, { a: la, color: '#bff4ff', size: fs });
+    label('海峽航道：船隻密集', sx, ys - L * .38, { a: la, color: '#FF9F43', size: fs });
+  }
+  const ca = sm(3, 3.8, u); if (ca > 0) { [[lss[0], landY - H * .018], [lss[1], landY - H * .018], [sx, ys]].forEach(p => pulseRing(p, T, '255,159,67', ca, .7, .035)); }
+  vignette(.35);
+}
+// A2 incidents map
+const INC = [
+  { lon: 119.95, lat: 26.15, c: [['mat', 'twn']], d: '2023.02', p: '台灣・馬祖', tw: 1, dy: -1 },
+  { lon: 24.8, lat: 59.8, c: [['hel', 'tll']], d: '2023.10', p: '波羅的海', dy: 0, side: 1 },
+  { lon: 42.3, lat: 14.5, c: [['jed', 'dji']], d: '2024.02', p: '紅海', dy: 1 },
+  { lon: 19.5, lat: 56.6, c: [['ltu', 'got'], ['hel', 'ros']], d: '2024.11', p: '波羅的海', dy: 0, side: -1 },
+  { lon: 120.3, lat: 23.6, c: [['tws', 'png'], ['kee', 'kee2']], d: '2025.01–02', p: '台灣・澎湖／北部', tw: 1, dy: 1 }
+];
+const INC_T = k => .8 + k * 1.3;
+function sceneIncidents(u, T) {
+  darkBg();
+  const P = makeProj({ lon0: -12, lon1: 132, lat0: 0, lat1: 64 }, { x: W * .04, y: H * .28, w: W * .92, h: H * .36 });
+  P.grid(2, .14);
+  drawLandProj(P, LANDR, sm(0, .6, u));
+  const base = [['lon', 'mrs'], ['mrs', 'sue'], ['sue', 'jed'], ['jed', 'dji'], ['dji', 'bom'], ['bom', 'sin'], ['sin', 'hkg'], ['hkg', 'tpe'], ['hel', 'tll'], ['hel', 'ros'], ['ltu', 'got'], ['mat', 'twn'], ['tws', 'png'], ['kee', 'kee2']];
+  const hitAt = {}; INC.forEach((e, k) => e.c.forEach(([a, b]) => { hitAt[a + b] = INC_T(k); }));
+  base.forEach(([a, b]) => {
+    const pts = projRoute(a, b, P), h = hitAt[a + b];
+    if (h != null && u > h) { const f = sm(h, h + .5, u); glowLine(pts, '255,90,70', Math.max(1.5, H * .003), .5 + .5 * f); }
+    else glowLine(pts, '61,214,245', Math.max(1.2, H * .0022), .7);
+  });
+  INC.forEach((e, k) => {
+    const t0 = INC_T(k); if (u < t0) return;
+    const p = P(e.lon, e.lat), age = u - t0;
+    if (age < 1.2) { ctx.strokeStyle = `rgba(255,140,90,${1 - age / 1.2})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], p[1], H * (.01 + age * .08), 0, 7); ctx.stroke(); }
+    pulseRing(p, T + k * .3, e.tw ? '255,159,67' : '255,90,70', .8, .6, .02);
+    ctx.fillStyle = e.tw ? '#FF9F43' : '#FF6A55'; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(3, H * .006), 0, 7); ctx.fill();
+    const a = sm(t0, t0 + .4, u), side = e.tw ? -1 : (e.side || 0);
+    const lx = p[0] + side * H * .04, ly = p[1] + e.dy * H * .055;
+    label(`${e.d} ${e.p}`, lx, ly, { a, color: e.tw ? '#FF9F43' : '#FFB4A6', size: Math.max(12, H * .019), align: side < 0 ? 'right' : side > 0 ? 'left' : 'center' });
+  });
+  vignette(.4);
+}
+// A3 jurisdiction: top-down coast, 12nm line, ship dragging anchor
+function sceneJurisdiction(u, T) {
+  let g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#0a3346'); g.addColorStop(1, '#041726'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(150,220,240,.06)'; ctx.lineWidth = 1;
+  for (let k = 0; k < 40; k++) { const x = ((k * .097 + T * .004) % 1) * W, y = (k * .173 % 1) * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 15, y - 4, x + 30, y); ctx.stroke(); }
+  const coast = y => W * .13 + Math.sin(y * .012) * W * .012 + Math.sin(y * .031 + 1) * W * .006;
+  g = ctx.createLinearGradient(0, 0, W * .15, 0); g.addColorStop(0, '#13201b'); g.addColorStop(1, '#1d2e26'); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, 0); for (let y = 0; y <= H + 10; y += 10) ctx.lineTo(coast(y), y); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(200,230,210,.45)'; ctx.lineWidth = 2; ctx.beginPath(); for (let y = 0; y <= H + 10; y += 10) y ? ctx.lineTo(coast(y), y) : ctx.moveTo(coast(y), y); ctx.stroke();
+  const tsOff = W * .11, ezOff = W * .33, la = sm(.3, 1, u);
+  ctx.save(); ctx.globalAlpha = la; ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(61,214,245,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); for (let y = 0; y <= H + 10; y += 10) y ? ctx.lineTo(coast(y) + tsOff, y) : ctx.moveTo(coast(y) + tsOff, y); ctx.stroke();
+  ctx.setLineDash([2, 8]); ctx.strokeStyle = 'rgba(200,210,230,.6)';
+  ctx.beginPath(); for (let y = 0; y <= H + 10; y += 10) y ? ctx.lineTo(coast(y) + ezOff, y) : ctx.moveTo(coast(y) + ezOff, y); ctx.stroke(); ctx.restore();
+  const fs = Math.max(12, H * .02);
+  label('領海 12 浬：沿岸國可執法', coast(H * .14) + tsOff / 2, H * .14, { a: la, color: '#3DD6F5', size: fs });
+  label('專屬經濟海域：執法權有限', coast(H * .22) + tsOff + (ezOff - tsOff) / 2, H * .22, { a: la, color: '#C8D2E6', size: fs });
+  const cy = H * .58, cx0 = coast(cy), cpts = []; for (let x = cx0; x <= W * .62; x += 8) cpts.push([x, cy + Math.sin(x * .01) * H * .006]);
+  const shipX = coast(H * .5) + W * .22, sy = lerp(-H * .12, H * 1.15, clamp((u - .3) / 9)), ancY = sy - H * .11;
+  const hitT = .3 + 9 * ((cy + H * .11 + H * .12) / (H * 1.27)), hit = u > hitT;
+  const ha = sm(hitT, hitT + .6, u);
+  ctx.save(); if (hit) { ctx.beginPath(); ctx.rect(0, 0, shipX - (u - hitT) * W * .3, H); ctx.clip(); }
+  glowLine(cpts, '61,214,245', Math.max(2, H * .004)); ctx.restore();
+  if (hit) { ctx.strokeStyle = `rgba(80,40,40,${.9})`; ctx.lineWidth = Math.max(2, H * .004); const dp = cpts.filter(p => p[0] > shipX - (u - hitT) * W * .3); if (dp.length > 1) poly(dp); }
+  ctx.fillStyle = '#FF9F43'; ctx.fillRect(cx0 - H * .012, cy - H * .012, H * .024, H * .024);
+  label('登陸站', cx0 + H * .05, cy - H * .035, { color: '#FF9F43', size: fs });
+  ctx.strokeStyle = 'rgba(30,40,48,.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(shipX, sy - H * .05); ctx.lineTo(shipX + Math.sin(T * 2) * 3, ancY); ctx.stroke(); ctx.setLineDash([]);
+  drawAnchorGlyph(shipX, ancY, H * .03, Math.PI);
+  ctx.strokeStyle = 'rgba(220,240,255,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(shipX - W * .03, sy - H * .2); ctx.lineTo(shipX, sy - H * .05); ctx.lineTo(shipX + W * .03, sy - H * .2); ctx.stroke();
+  const hl = H * .1, hw = Math.max(10, W * .014);
+  ctx.save(); ctx.translate(shipX, sy); ctx.fillStyle = '#c9d2dc'; ctx.beginPath(); ctx.moveTo(-hw, -hl / 2); ctx.lineTo(hw, -hl / 2); ctx.lineTo(hw, hl * .3); ctx.lineTo(0, hl / 2); ctx.lineTo(-hw, hl * .3); ctx.closePath(); ctx.fill();
+  const pal = ['#6b3a30', '#2e4663', '#7d6232', '#36584a']; for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = pal[(r + c * 2) % 4]; ctx.fillRect(-hw * .8 + c * hw * .85, -hl * .3 + r * hl * .11, hw * .7, hl * .09); }
+  ctx.fillStyle = '#1a2230'; ctx.fillRect(-hw * .8, -hl * .48, hw * 1.6, hl * .14); ctx.restore();
+  if (sy > -H * .05 && sy < H * 1.05) label('權宜船籍 ・ 船東難追查', shipX + W * .075, sy, { color: '#FFD296', size: fs });
+  if (hit) {
+    const bx = shipX, by = cy; ctx.globalCompositeOperation = 'lighter'; glowDot(bx, by, H * .06 * (1 - ha * .5), '255,150,90', 1 - ha * .4); ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#FF6A55'; ctx.lineWidth = 3; const s = H * .018; ctx.beginPath(); ctx.moveTo(bx - s, by - s); ctx.lineTo(bx + s, by + s); ctx.moveTo(bx + s, by - s); ctx.lineTo(bx - s, by + s); ctx.stroke();
+    label('在領海外斷纜', bx, by + H * .05, { color: '#FF7864', a: ha, size: fs });
+  }
+  vignette(.35);
+}
+// B1 ownership: many strands vs one
+function sceneOwnership(u, T) {
+  darkBg('#060b16'); ctx.fillStyle = 'rgba(61,214,245,.04)'; for (let k = 1; k < 24; k++) ctx.fillRect(W * k / 24, 0, 1, H);
+  const x0 = W * .16, x1 = W * .84, y1 = H * .36, y2 = H * .53, fs = Math.max(12, H * .02);
+  const cols = ['91,141,239', '224,96,90', '242,193,78', '89,192,138', '176,123,224', '232,139,63', '143,211,232'], codes = ['TW', 'JP', 'US', 'UK', 'FR', 'SG', 'AU'];
+  const p1 = easeOut((u - .3) / 1.5);
+  if (p1 > 0) {
+    cols.forEach((c, k) => { const yy = y1 + (k - 3) * H * .007, pts = []; for (let x = x0; x <= x1; x += 10) pts.push([x, yy + Math.sin(x * .01 + k) * 1.5]); glowLine(pts, c, 1.6, .8, Math.floor(p1 * pts.length)); });
+    label('過去：各國電信商合資的「財團」', x0, y1 - H * .06, { align: 'left', size: fs, a: p1 });
+    ctx.font = `600 ${Math.max(10, H * .014)}px ${FM}`; codes.forEach((c, k) => { ctx.fillStyle = `rgba(${cols[k]},${p1})`; ctx.fillText(c, x1 + 10 + (k % 4) * H * .04, y1 - H * .02 + Math.floor(k / 4) * H * .03); });
+    if (p1 >= 1) { ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 2; j++) { const f = (T * .05 + j / 2) % 1; glowDot(lerp(x0, x1, f), y1, H * .014, '230,250,255', .6); } ctx.globalCompositeOperation = 'source-over'; }
+  }
+  const p2 = easeOut((u - 1.8) / 1.5);
+  if (p2 > 0) {
+    const pts = []; for (let x = x0; x <= x1; x += 10) pts.push([x, y2]);
+    glowLine(pts, '61,214,245', Math.max(4, H * .008), 1, Math.floor(p2 * pts.length));
+    [x0 - W * .03, x1 + W * .03].forEach(dx => { const w = W * .04, h = H * .06; ctx.globalAlpha = p2; ctx.fillStyle = '#16233F'; ctx.fillRect(dx - w / 2, y2 - h / 2, w, h); ctx.fillStyle = 'rgba(61,214,245,.85)'; for (let r = 0; r < 3; r++) ctx.fillRect(dx - w / 2 + 4, y2 - h / 2 + h * (.25 + r * .25), w - 8, 2); ctx.globalAlpha = 1; });
+    label('現在：科技巨頭自建，串連自家資料中心', x0, y2 - H * .06, { align: 'left', size: fs, a: p2, color: '#3DD6F5' });
+    if (p2 >= 1) { ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 8; j++) { const f = (T * .22 + j / 8) % 1; glowDot(lerp(x0, x1, f), y2, H * .02, '230,250,255', .95); } ctx.globalCompositeOperation = 'source-over'; }
+  }
+  vignette(.4);
+}
+// B2 PLCN reroute on Pacific map
+function scenePLCN(u, T) {
+  darkBg();
+  const P = makeProj({ lon0: 95, lon1: 250, lat0: -12, lat1: 48, pac: 1 }, { x: W * .04, y: H * .22, w: W * .92, h: H * .42 });
+  P.grid(2.5, .14);
+  [['sin', 'hkg'], ['hkg', 'tpe'], ['tpe', 'tyo'], ['tyo', 'lax'], ['sin', 'mnl'], ['tyo', 'gum']].forEach(([a, b]) => glowLine(arcPts(P.node(a), P.node(b), .14, 40), '61,214,245', Math.max(1.2, H * .0022), .45));
+  const fs = Math.max(12, H * .02), toHK = arcPts(P.node('lax'), P.node('hkg'), .12, 80);
+  const p1 = easeOut((u - .8) / 2) * .88, blocked = u > 2.9, fade = sm(3.3, 4, u);
+  if (p1 > 0) {
+    if (fade < 1) glowLine(toHK, '255,159,67', Math.max(2, H * .004), 1 - fade, Math.floor(p1 * toHK.length));
+    if (fade > 0) { ctx.save(); ctx.setLineDash([6, 7]); ctx.strokeStyle = `rgba(255,90,70,${.6 * fade})`; ctx.lineWidth = 2; poly(toHK, Math.floor(.88 * toHK.length)); ctx.restore(); }
+  }
+  if (blocked) {
+    const bp = at(toHK, .88), a = sm(2.9, 3.3, u), s = H * .022;
+    ctx.strokeStyle = `rgba(255,90,70,${a})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bp[0] - s, bp[1] - s); ctx.lineTo(bp[0] + s, bp[1] + s); ctx.moveTo(bp[0] + s, bp[1] - s); ctx.lineTo(bp[0] - s, bp[1] + s); ctx.stroke();
+    label('2020 美國以國安為由，否決連接香港', bp[0] - W * .01, bp[1] + H * .07, { a, color: '#FF7864', size: fs, align: 'left' });
+  }
+  ['tpe', 'mnl'].forEach((n, k) => {
+    const pr = easeOut((u - 3.6 - k * .3) / 1.8); if (pr <= 0) return;
+    const pts = arcPts(P.node('lax'), P.node(n), .1 + k * .05, 80);
+    glowLine(pts, '255,159,67', Math.max(2, H * .004), 1, Math.floor(pr * pts.length));
+    if (pr >= 1) { ctx.globalCompositeOperation = 'lighter'; const q = at(pts, (T * .25 + k * .5) % 1); glowDot(q[0], q[1], H * .018, '255,230,200', .95); ctx.globalCompositeOperation = 'source-over'; }
+  });
+  const la = sm(5.4, 6, u); if (la > 0) { const m = at(arcPts(P.node('lax'), P.node('mnl'), .15, 80), .55); label('PLCN 改接台灣、菲律賓', m[0], m[1] + H * .05, { a: la, color: '#FF9F43', size: fs }); }
+  ['hkg', 'tpe', 'mnl', 'tyo', 'lax', 'sin', 'gum'].forEach(n => nodeDot(P.node(n)));
+  const tp = P.node('tpe'); pulseRing(tp, T, '255,159,67'); nodeDot(tp, 1, '255,159,67');
+  [['tpe', '台灣', 1, -1], ['hkg', '香港', -1, 0], ['mnl', '菲律賓', -1, 1], ['lax', '洛杉磯', 0, 1], ['tyo', '東京', 0, -1]].forEach(([n, t, dx, dy]) => { const p = P.node(n); label(t, p[0] + dx * H * .045, p[1] + dy * H * .035, { bg: false, size: fs, color: n === 'tpe' ? '#FF9F43' : '#C8D2E6' }); });
+  vignette(.4);
+}
+// B3 gate: landing permit
+function sceneGate(u, T) {
+  const ys = H * .5, landY = H * .47, sx0 = W * .6, sx1 = W * .72;
+  const gY = x => x < sx0 ? H * .8 : x < sx1 ? lerp(H * .8, landY, ease((x - sx0) / (sx1 - sx0))) : landY;
+  let g = ctx.createLinearGradient(0, 0, 0, ys); g.addColorStop(0, '#070d1b'); g.addColorStop(1, '#1b2a48'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, ys);
+  drawStars(T, .42);
+  g = ctx.createLinearGradient(0, ys, 0, H); g.addColorStop(0, '#0f5e6b'); g.addColorStop(1, '#03161d'); ctx.fillStyle = g; ctx.fillRect(0, ys, W, H - ys);
+  g = ctx.createLinearGradient(0, landY, 0, H); g.addColorStop(0, '#232d36'); g.addColorStop(1, '#0a0f14'); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, gY(x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  const gx = W * .78, bx = W * .9, open = easeOut((u - 3) / .6), stamp = u - 2.3;
+  const pts = []; for (let x = W * .38; x <= bx; x += 6) pts.push([x, gY(x) - H * .006]);
+  const gateIdx = pts.findIndex(p => p[0] >= gx);
+  glowLine(pts.slice(0, gateIdx + 1), '61,214,245', Math.max(2, H * .005));
+  ctx.strokeStyle = '#1c2a33'; ctx.lineWidth = Math.max(2, H * .005); poly(pts.slice(gateIdx));
+  if (open > 0) glowLine(pts.slice(gateIdx), '61,214,245', Math.max(2, H * .005), 1, Math.floor(open * (pts.length - gateIdx)));
+  ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 4; j++) { const lim = open >= 1 ? 1 : gateIdx / pts.length; const q = at(pts, ((T * .12 + j / 4) % 1) * lim); glowDot(q[0], q[1], H * .018, '230,250,255', .9); } ctx.globalCompositeOperation = 'source-over';
+  const fs = Math.max(12, H * .02);
+  label('企業海纜', W * .5, gY(W * .5) - H * .05, { color: '#3DD6F5', size: fs });
+  const bw = W * .07, bh = H * .1; ctx.fillStyle = '#16233F'; ctx.fillRect(bx - bw / 2, landY - bh, bw, bh);
+  ctx.fillStyle = open >= 1 ? 'rgba(255,207,122,.9)' : 'rgba(80,90,110,.6)'; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) ctx.fillRect(bx - bw / 2 + bw * (.15 + c * .27), landY - bh + bh * (.2 + r * .35), bw * .16, bh * .18);
+  label('登陸站', bx, landY - bh - H * .03, { size: fs });
+  const ph = H * .12; ctx.fillStyle = '#c9d2dc'; ctx.fillRect(gx - 4, landY - ph, 8, ph);
+  ctx.save(); ctx.translate(gx, landY - ph + 6); ctx.rotate(-open * 1.35); const al = W * .07;
+  for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#f2f2f2' : '#d64545'; ctx.fillRect(-al + k * al / 6, -5, al / 6, 10); } ctx.restore();
+  if (stamp > 0) {
+    const a = sm(0, .25, stamp), s = lerp(1.6, 1, easeOut(stamp / .3)), cx = gx - W * .02, cy = landY - ph - H * .1, r = H * .055;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.18); ctx.scale(s, s); ctx.globalAlpha = a; ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r * .82, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ff5a4a'; ctx.font = `900 ${r * .5}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('許可', 0, 0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.restore();
+    label('國家：登陸許可', cx, cy + r + H * .035, { a, color: '#FF9F43', size: fs });
+  }
+  vignette(.35);
+}
+// C1 GEO vs LEO
+function sceneGeoLeo(u, T) {
+  ctx.fillStyle = '#03060c'; ctx.fillRect(0, 0, W, H); drawStars(T);
+  const cx = W * .27, R0 = H * 1.02, cy = H * .58 + R0;
+  drawGlobe({ cx, cy, R: R0, rot: T * 2, tilt: .38 }, null);
+  const gs = [cx, H * .58], fs = Math.max(12, H * .019);
+  ctx.fillStyle = '#E8EEF7'; ctx.beginPath(); ctx.moveTo(gs[0] - H * .012, gs[1]); ctx.lineTo(gs[0] + H * .012, gs[1]); ctx.lineTo(gs[0], gs[1] - H * .02); ctx.fill();
+  const leoR = R0 + H * .07, la = sm(.3, 1.2, u);
+  ctx.strokeStyle = `rgba(61,214,245,${.25 * la})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, leoR, Math.PI * 1.3, Math.PI * 1.7); ctx.stroke();
+  let near = null, best = 1e9; ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 26; k++) { const a = -Math.PI / 2 + (((k / 26 + T * .02) % 1) - .5) * .9, p = [cx + Math.cos(a) * leoR, cy + Math.sin(a) * leoR]; glowDot(p[0], p[1], H * .012, '140,235,255', la); const d = Math.abs(p[0] - gs[0]); if (d < best) { best = d; near = p; } }
+  ctx.globalCompositeOperation = 'source-over';
+  const geo = [cx, H * .12], ga = sm(1, 1.8, u);
+  ctx.save(); ctx.globalAlpha = ga; ctx.fillStyle = '#c9d2dc'; ctx.fillRect(geo[0] - H * .012, geo[1] - H * .012, H * .024, H * .024);
+  ctx.fillStyle = '#2e4f8a'; ctx.fillRect(geo[0] - H * .06, geo[1] - H * .008, H * .045, H * .016); ctx.fillRect(geo[0] + H * .015, geo[1] - H * .008, H * .045, H * .016); ctx.restore();
+  label('同步軌道 GEO', geo[0] + H * .1, geo[1], { a: ga, size: fs, align: 'left' });
+  if (ga > 0) {
+    ctx.save(); ctx.setLineDash([5, 7]); ctx.strokeStyle = `rgba(200,210,230,${.4 * ga})`; ctx.beginPath(); ctx.moveTo(gs[0], gs[1] - H * .02); ctx.lineTo(geo[0], geo[1] + H * .015); ctx.stroke(); ctx.restore();
+    const f = (T % 4) / 4, yy = f < .5 ? lerp(gs[1], geo[1], f * 2) : lerp(geo[1], gs[1], (f - .5) * 2);
+    ctx.globalCompositeOperation = 'lighter'; glowDot(gs[0], yy, H * .02, '255,210,150', ga); ctx.globalCompositeOperation = 'source-over';
+    label('約 36,000 公里 ・ 延遲約 600 毫秒', gs[0] + H * .03, H * .34, { a: ga, color: '#FFD296', size: fs, align: 'left' });
+  }
+  if (near && la > 0) {
+    ctx.strokeStyle = `rgba(61,214,245,${.6 * la})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gs[0], gs[1] - H * .02); ctx.lineTo(near[0], near[1]); ctx.stroke();
+    const f = (T % .5) / .5, q = f < .5 ? [lerp(gs[0], near[0], f * 2), lerp(gs[1], near[1], f * 2)] : [lerp(near[0], gs[0], (f - .5) * 2), lerp(near[1], gs[1], (f - .5) * 2)];
+    ctx.globalCompositeOperation = 'lighter'; glowDot(q[0], q[1], H * .016, '200,250,255', la); ctx.globalCompositeOperation = 'source-over';
+    label('低軌道 LEO ・ 約 500–2,000 公里 ・ 延遲數十毫秒', gs[0], H * .45, { a: la, color: '#3DD6F5', size: fs });
+  }
+  label('示意圖，未依實際比例', W * .04, H * .9, { align: 'left', bg: false, mono: true, weight: 400, size: Math.max(10, H * .014), color: '#7A91B0' });
+  vignette(.35);
+}
+// C2 Ukraine
+function sceneUkraine(u, T) {
+  ctx.fillStyle = '#03060c'; ctx.fillRect(0, 0, W, H); drawStars(T);
+  const G = { cx: W * .64, cy: H * .5, R: Math.min(W * .19, H * .3), rot: -20 + u * 1, tilt: .38 };
+  const sw = { x: W * .88, y: H * .46, s: Math.min(W * .085, H * .18) };
+  const kOn = sm(.5, 1.5, u), kOff = sm(3.5, 4.5, u), kDoc = sm(6.2, 6.9, u);
+  const vU = v3(49, 31, G), vC = v3(45, 34, G);
+  const regions = [{ v: vU, cos: Math.cos(13 * DEG), k: kOn, mode: 'on' }, { v: vC, cos: Math.cos(6 * DEG), k: kOff, mode: 'off' }];
+  drawGlobe(G, regions); drawOrbits(G, .06); drawSats(G, u + 20, SATN, regions);
+  const pU = [G.cx + vU[0] * G.R, G.cy - vU[1] * G.R], pC = [G.cx + vC[0] * G.R, G.cy - vC[1] * G.R], fs = Math.max(12, H * .02);
+  if (kOn > 0) { ctx.strokeStyle = `rgba(61,214,245,${.8 * kOn})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pU[0], pU[1], G.R * .24, 0, 7); ctx.stroke(); label('2022.02 烏克蘭：數日內開通', pU[0], pU[1] - G.R * .32, { a: kOn, color: '#3DD6F5', size: fs }); }
+  if (kOff > 0) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = `rgba(255,95,75,${kOff})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pC[0], pC[1], G.R * .12, 0, 7); ctx.stroke(); ctx.restore(); label('2022.09 克里米亞附近：拒絕開通', pC[0], pC[1] + G.R * .22, { a: kOff, color: '#FF7864', size: fs }); }
+  const lc = kDoc > 0 ? `rgba(255,200,90,${.4 + .4 * kDoc})` : u > 3.5 ? 'rgba(255,90,70,.55)' : 'rgba(61,214,245,.7)';
+  ctx.save(); ctx.setLineDash([8, 8]); ctx.lineDashOffset = -T * 30; ctx.strokeStyle = lc; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pC[0], pC[1]); ctx.bezierCurveTo(pC[0] + W * .08, pC[1] - H * .12, sw.x - W * .1, sw.y, sw.x - sw.s * .5, sw.y); ctx.stroke(); ctx.restore();
+  drawSwitch(sw.x, sw.y, sw.s, u > 3.5 ? 1 - easeOut((u - 3.5) / .22) : 1, u < 3.55);
+  if (kDoc > 0) {
+    const dx = sw.x, dy = sw.y + sw.s * 1.25 + (1 - kDoc) * H * .05, dw = sw.s * .8, dh = sw.s * .95;
+    ctx.globalAlpha = kDoc; ctx.fillStyle = '#F4F1E8'; rr(dx - dw / 2, dy - dh / 2, dw, dh, 4); ctx.fill();
+    ctx.fillStyle = '#9aa3ad'; for (let k = 0; k < 4; k++) ctx.fillRect(dx - dw * .35, dy - dh * .3 + k * dh * .14, dw * .7, 2);
+    ctx.fillStyle = '#d4a017'; ctx.beginPath(); ctx.arc(dx + dw * .22, dy + dh * .3, dw * .13, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    label('2023.06 美國國防部採購合約', dx, dy + dh / 2 + H * .035, { a: kDoc, color: '#FFD296', size: fs });
+  }
+  vignette(.4);
+}
+// C3 balance scale
+function sceneBalance(u, T) {
+  darkBg('#060a14'); drawStars(T);
+  const px = W * .74, py = H * .32, hl = Math.min(W * .16, H * .3), th = u < 1 ? 0 : .13 * (1 - Math.exp(-(u - 1) * 1.4) * Math.cos((u - 1) * 4));
+  const base = H * .8;
+  ctx.fillStyle = '#2a3a52'; ctx.beginPath(); ctx.moveTo(px - W * .06, base); ctx.lineTo(px + W * .06, base); ctx.lineTo(px + W * .02, base - H * .04); ctx.lineTo(px - W * .02, base - H * .04); ctx.fill();
+  ctx.fillStyle = '#3a4f6e'; ctx.fillRect(px - 4, py, 8, base - py - H * .04);
+  const L = [px - hl * Math.cos(th), py - hl * Math.sin(th)], Rr = [px + hl * Math.cos(th), py + hl * Math.sin(th)];
+  ctx.strokeStyle = '#c9d2dc'; ctx.lineWidth = Math.max(4, H * .008); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(Rr[0], Rr[1]); ctx.stroke();
+  ctx.fillStyle = '#E8EEF7'; ctx.beginPath(); ctx.arc(px, py, H * .014, 0, 7); ctx.fill();
+  const drop = H * .2, pw = Math.min(W * .12, H * .22), bw = pw * .44, bh = H * .045, fs = Math.max(11, H * .018);
+  const pan = (end, items, rgb, name, eng) => {
+    const cx = end[0], cy = end[1] + drop;
+    ctx.strokeStyle = 'rgba(200,210,225,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(end[0], end[1]); ctx.lineTo(cx - pw / 2, cy); ctx.moveTo(end[0], end[1]); ctx.lineTo(cx + pw / 2, cy); ctx.stroke();
+    ctx.strokeStyle = '#c9d2dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - pw / 2, cy); ctx.quadraticCurveTo(cx, cy + H * .05, cx + pw / 2, cy); ctx.stroke();
+    items.forEach((t, k) => {
+      const a = sm(.4 + k * .15, .8 + k * .15, u), bx = cx - bw - 3 + (k % 2) * (bw + 6), by = cy - bh * (1 + Math.floor(k / 2)) - 4 - Math.floor(k / 2) * 4;
+      ctx.globalAlpha = a; ctx.fillStyle = `rgb(${rgb})`; rr(bx, by, bw, bh, 4); ctx.fill();
+      ctx.fillStyle = '#0A0F1E'; ctx.font = `700 ${fs}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + bw / 2, by + bh / 2); ctx.globalAlpha = 1;
+    });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    label(name, cx, end[1] - H * .06, { color: `rgb(${rgb})`, size: Math.max(14, H * .026), bg: false });
+    label(eng, cx, end[1] - H * .025, { color: '#7A91B0', size: Math.max(10, H * .014), bg: false, mono: true, weight: 600 });
+  };
+  pan(L, ['執照', '審查', '條約', '採購'], '61,214,245', '國家', 'STATE');
+  pan(Rr, ['技術', '開關', '資料', '跨國'], '255,159,67', '企業', 'FIRM');
+  vignette(.4);
+}
+// closing: the broken cable is repaired
+function sceneRestore(u, T) {
+  const y0 = H * .52; drawOcean(T, y0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 6; k++) { const f = ((T * .02 + k / 6) % 1), x = f * W * 1.2 - W * .1, y = H * (.08 + k * .05); glowDot(x, y, H * .01, '200,240,255', .8); ctx.strokeStyle = 'rgba(200,240,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - W * .06, y); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.globalCompositeOperation = 'source-over';
+  const XB = W * .5, gap = W * .04 * (1 - ease((u - .4) / 1.2)), lit = u > 1.7 ? (u - 1.7) * W * .5 : 0;
+  const left = [], right = []; for (let x = -16; x <= W + 16; x += 8) { if (x < XB - gap / 2) left.push([x, cableY(x)]); else if (x > XB + gap / 2) right.push([x, cableY(x)]); }
+  if (gap > 0.5) { left.push([XB - gap / 2, cableY(XB)]); right.unshift([XB + gap / 2, cableY(XB)]); }
+  ctx.strokeStyle = '#0f2f36'; ctx.lineWidth = Math.max(3, H * .006); ctx.lineCap = 'round'; poly(left); poly(right);
+  if (lit > 0) { ctx.save(); ctx.beginPath(); ctx.rect(XB - lit, 0, lit * 2, H); ctx.clip(); glowLine(left, '61,214,245', Math.max(2, H * .0045)); glowLine(right, '61,214,245', Math.max(2, H * .0045)); ctx.restore(); }
+  if (u > 1.4 && u < 2.6) { ctx.globalCompositeOperation = 'lighter'; glowDot(XB, cableY(XB), H * .08 * (1 - (u - 1.4) / 1.2), '160,240,255', 1); ctx.globalCompositeOperation = 'source-over'; }
+  if (lit > W * .5) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 7; k++) { const x = ((T * .14 + k / 7) % 1) * W; glowDot(x, cableY(x), H * .022, '220,250,255', .95); } ctx.globalCompositeOperation = 'source-over'; }
+  vignette(.5);
+}
+function sceneHorizon(u, T, dim = 0) {
+  ctx.fillStyle = '#03060c'; ctx.fillRect(0, 0, W, H); drawStars(T);
+  const G = { cx: W * .5, cy: H * 1.95, R: H * 1.2, rot: T * 1.5, tilt: .38 };
+  drawGlobe(G, null); drawSats(G, T * .4, SATN * .7, null);
+  if (dim) { ctx.fillStyle = `rgba(3,6,12,${dim})`; ctx.fillRect(0, 0, W, H); }
+  vignette(.45);
+}
+
+/* ================= scenes moved in from 誰該決定你能不能上網 (its scenes 3–5) ================= */
+const NET = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const Rr = (a, b) => a + Math.random() * (b - a);
+  const eo = x => x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3);
+  let w0 = 0, h0 = 0, snow = [], arcs = [], tw = null;
+  function size() {
+    if (w0 === W && h0 === H) return; w0 = W; h0 = H;
+    snow = Array.from({ length: 120 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: Rr(4, 14), r: Rr(.5, 1.6) }));
+    const nar = W < 600, ex = nar ? W * .5 : W * .62, ey = nar ? H * .2 : H * .42, rx = nar ? W * .46 : Math.min(W * .42, H * .62), ry = rx * .55;
+    arcs = Array.from({ length: 170 }, () => { const a = Rr(0, Math.PI * 2), b = a + Rr(.4, 2.2) * (Math.random() < .5 ? 1 : -1);
+      const p1 = [ex + Math.cos(a) * rx, ey + Math.sin(a) * ry], p2 = [ex + Math.cos(b) * rx, ey + Math.sin(b) * ry];
+      return { p1, p2, c: [(p1[0] + p2[0]) / 2 * .7 + ex * .3, (p1[1] + p2[1]) / 2 * .7 + ey * .3 - ry * .25], o: Math.random() }; });
+    arcs.globe = { ex, ey, rx, ry };
+    const tx = W < 600 ? W * .6 : W * .66, ty = W < 600 ? H * .26 : H * .42, th = Math.min(H * .42, W * .5);
+    tw = { tx, ty, th, lines: Array.from({ length: 25 }, (_, i) => { const intl = i < 15, a = intl ? (-1.9 + i * .26 + Rr(-.06, .06)) : [2.7, 2.85, 3.0, 3.15, 3.3, 2.2, 2.35, 2.5, 3.45, 3.6][i - 15];
+      return { a, len: intl ? Math.max(W, H) : th * Rr(.45, .75), intl, brk: Rr(0, 1) }; }) };
+  }
+  function sea(t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d3b44'); g.addColorStop(.45, '#05191d'); g.addColorStop(1, '#010607'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) { ctx.globalAlpha = .05; ctx.fillStyle = '#bdf4ff'; ctx.beginPath(); const x = (W * (i / 5) + t * 20) % (W + 300) - 150; ctx.moveTo(x, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x + 260, H * .7); ctx.lineTo(x + 120, H * .7); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(220,250,255,.5)';
+    for (const s of snow) { s.y += reduce ? 0 : s.v / 60; if (s.y > H) s.y = 0; ctx.fillRect(s.x, s.y, s.r, s.r); }
+  }
+  function globe() {
+    const g = arcs.globe; ctx.strokeStyle = 'rgba(189,244,255,.12)'; ctx.lineWidth = 1;
+    for (let i = -3; i <= 3; i++) { const k = Math.sqrt(1 - (i / 3.4) ** 2); ctx.beginPath(); ctx.ellipse(g.ex, g.ey + i * g.ry * .28, g.rx * k, g.ry * .12 * k, 0, 0, 7); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(g.ex, g.ey, g.rx, g.ry, 0, 0, 7); ctx.stroke();
+  }
+  function drawArcs(n, share, t) {
+    for (let i = 0; i < n && i < arcs.length; i++) {
+      const a = arcs[i], red = a.o < share;
+      ctx.strokeStyle = red ? 'rgba(255,70,60,.75)' : 'rgba(189,244,255,.45)'; ctx.lineWidth = red ? 1.4 : 1;
+      ctx.beginPath(); ctx.moveTo(a.p1[0], a.p1[1]); ctx.quadraticCurveTo(a.c[0], a.c[1], a.p2[0], a.p2[1]); ctx.stroke();
+      const u = (t * .3 + a.o) % 1, x = (1 - u) ** 2 * a.p1[0] + 2 * (1 - u) * u * a.c[0] + u * u * a.p2[0], y = (1 - u) ** 2 * a.p1[1] + 2 * (1 - u) * u * a.c[1] + u * u * a.p2[1];
+      ctx.fillStyle = red ? '#ff8a80' : '#fff'; ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
+    }
+  }
+  function taiwanShape(x, y, h) {
+    const p = [[.08, -.5], [.16, -.42], [.2, -.25], [.22, -.05], [.18, .15], [.1, .32], [.02, .5], [-.04, .42], [-.12, .2], [-.18, 0], [-.17, -.2], [-.1, -.38]];
+    ctx.beginPath(); p.forEach(([a, b], i) => i ? ctx.lineTo(x + a * h, y + b * h) : ctx.moveTo(x + a * h, y + b * h)); ctx.closePath();
+    ctx.fillStyle = '#0f2a2c'; ctx.fill(); ctx.strokeStyle = 'rgba(189,244,255,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  function network(t) { size(); ctx.fillStyle = '#020a0c'; ctx.fillRect(0, 0, W, H); globe(); drawArcs(Math.floor(eo(t / 6) * arcs.length), 0, t); }
+  function owners(t) { size(); ctx.fillStyle = '#020a0c'; ctx.fillRect(0, 0, W, H); globe(); drawArcs(arcs.length, .10 + .61 * eo((t - 1) / 4), t); }
+  function taiwan(t) {
+    size(); sea(t * .3); ctx.fillStyle = 'rgba(1,6,7,.55)'; ctx.fillRect(0, 0, W, H);
+    const { tx, ty, th, lines } = tw;
+    lines.forEach((l, i) => {
+      const k = eo((t - i * .05) / 1.5), ex = tx + Math.cos(l.a) * l.len * k, ey = ty + Math.sin(l.a) * l.len * k;
+      const cyc = (t - 3 + l.brk * 8) % 8, broken = t > 3 && cyc > 0 && cyc < 1.4 && i % 3 === 0;
+      ctx.strokeStyle = broken ? '#ff3b30' : (l.intl ? 'rgba(189,244,255,.55)' : 'rgba(189,244,255,.35)'); ctx.lineWidth = broken ? 2.4 : 1.2;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ex, ey); ctx.stroke();
+      if (broken) { const bx = tx + Math.cos(l.a) * th * .55, by = ty + Math.sin(l.a) * th * .55; ctx.save(); ctx.fillStyle = '#ff3b30'; ctx.shadowColor = '#ff3b30'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.restore(); }
+      if (!l.intl && k > .98) { ctx.fillStyle = '#cfe0de'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, 7); ctx.fill(); }
+    });
+    taiwanShape(tx, ty, th);
+    ctx.fillStyle = '#f1f6f5'; ctx.font = `700 16px ${FD}`; ctx.textAlign = 'center'; ctx.fillText('台灣', tx, ty + 5); ctx.textAlign = 'left';
+  }
+  return { network, owners, taiwan };
+})();
+
+/* ================= steps ================= */
+const PANEL = {
+count: `<div class="pc"><span class="chip">開場</span>
+<h2><span class="n" data-count="607" data-dur="6" data-delay="0">0</span> 條在役海纜系統</h2>
+<p class="t2">全球 1,893 個登陸站，另有 102 條正在規劃。新纜傾向沿用既有的登陸站與航道，路線越疊越集中。</p></div>`,
+owners: `<div class="pc"><span class="chip">開場</span>
+<p class="t2">十年前，Google、Meta、Microsoft、Amazon 用掉的海纜容量不到 10%。</p>
+<h2><span class="n bigr" data-count="71" data-from="10" data-dur="4" data-delay="1" data-suffix="%">10%</span><br>現在。</h2>
+<div class="hbars late" style="--d:2.5s">
+<div class="hb"><span>Google</span><i style="--w:100%"></i><b>約 33 條</b></div>
+<div class="hb"><span>Meta</span><i style="--w:45%"></i><b>約 15 條</b></div>
+<div class="hb"><span>Microsoft</span><i style="--w:15%"></i><b>5 條</b></div>
+<div class="hb"><span>Amazon</span><i style="--w:12%"></i><b>4 條</b></div>
+</div>
+<p class="t2 late" style="--d:2.5s">各家部分或全部持有的海纜數</p></div>`,
+taiwan: `<div class="pc"><span class="chip">組員 A｜物理層的脆弱性</span>
+<h2>台灣周邊 25 條海纜，每年斷 7 到 8 次。</h2>
+<p class="t2 late" style="--d:3.5s">2025 年 2 月，權宜輪「宏泰58」拖斷台澎 3 號海纜，船長被判刑 3 年，被稱為全球首例以刑事程序追訴的海纜破壞案。斷纜，是不必開戰的「灰色地帶」手段。</p></div>`,
+hook:`<div class="pc">
+<p class="eb">// 01 ・ 問題意識</p>
+<h2>網路的命脈，藏在海底</h2>
+<div class="big"><span data-count="95">0</span><em>%+</em></div>
+<p class="lead">的跨國網路流量，經由海底電纜傳輸</p>
+<div class="rows">
+<div class="row"><b>實體骨幹</b><span>網路不在「雲端」，而在海底的光纖裡</span></div>
+<div class="row"><b>鋪設者換人</b><span>從各國電信商，轉向 Google、Meta 等科技巨頭</span></div>
+<div class="row"><b>新的變數</b><span>低軌衛星成為海纜之外的備援與競爭者</span></div>
+</div>
+<p class="q">核心問題：當網路命脈掌握在<span class="c">私人企業</span>手中，<span class="c">國家主權</span>還剩下什麼？</p>
+</div>`,
+layers: `<div class="ltitle"><p class="eb">// 02 ・ 報告架構</p><h2>三個層次，一個問題</h2><p class="lead">從海底、企業到太空，逐層檢視「誰掌握基礎設施，誰就掌握權力」。</p></div>
+<div class="lcard card c3"><p class="k">LAYER 03 ・ 太空 → 組員 C</p><h3>太空中的主權爭議</h3><p class="t">當私人企業能決定戰場或災區的通訊權，權力天平如何改變</p></div>
+<div class="lcard card c2"><p class="k">LAYER 02 ・ 企業 → 組員 B</p><h3>私部門的權力擴張</h3><p class="t">科技巨頭掌握全球網路命脈，對國家主權與監管帶來的挑戰</p></div>
+<div class="lcard card c1"><p class="k">LAYER 01 ・ 海底 → 組員 A</p><h3>物理層的脆弱性</h3><p class="t">海底電纜的戰略地位，以及斷纜如何成為地緣衝突新戰場</p></div>`,
+theory: `<div class="pc">
+<p class="eb">// 03 ・ 理論框架</p>
+<h2>為什麼「誰擁有基礎設施」是權力問題？</h2>
+<div class="stack">
+<div class="card"><p class="k">THEORY 01 ・ FARRELL &amp; NEWMAN (2019)</p><h3>武器化的相互依賴</h3><p class="t">全球網路呈「中心—邊陲」結構，控制<span class="c">樞紐節點</span>的行為者，可以把依賴關係變成武器：</p>
+<div class="pills"><span>全景敞視效應：監看流經的資訊</span><span>咽喉點效應：阻斷對手的連線</span></div></div>
+<div class="card"><p class="k">THEORY 02 ・ SUSAN STRANGE (1988)</p><h3>結構性權力</h3><p class="t">權力不只是迫使他人做事，更是<span class="c">決定遊戲規則</span>的能力，體現在安全、生產、金融、知識四大結構。</p>
+<div class="pills"><span>數位基礎設施＝安全與知識結構的交會</span></div></div>
+</div></div>`,
+a1: `<div class="top"><p class="eb">// PART A ・ 物理層的脆弱性</p><h2>海底電纜：網路的實體骨幹</h2><p class="lead">數百條光纖電纜連結各大洲，承載絕大多數的跨國資料、金融交易與通訊。</p></div>
+<div class="bottom cols3">
+<div class="card o"><p class="k o">CHOKEPOINT 01</p><h3>登陸站</h3><p class="t">電纜上岸、接入陸地網路的設施，數量少且位置公開，是實體攻擊與監聽的熱點。</p></div>
+<div class="card o"><p class="k o">CHOKEPOINT 02</p><h3>海峽航道</h3><p class="t">紅海、麻六甲、呂宋海峽等走廊擠滿電纜，一次事故可同時中斷多條。</p></div>
+<div class="card o"><p class="k o">CHOKEPOINT 03</p><h3>維修能力</h3><p class="t">全球維修船數量有限，修復常需數週；離島與小國最容易「斷纜即斷網」。</p></div>
+</div>`,
+a2: `<div class="top"><p class="eb">// PART A ・ 物理層的脆弱性</p><h2>斷纜事件：地緣衝突的新戰場</h2><p class="lead">共同模式：<span class="o-t">商船或漁船「拖錨」</span> → 難以證明惡意 → 低成本、可否認的<span class="c">灰色地帶衝突</span></p></div>
+<div class="bottom"><div class="tl">
+<div class="ev o" style="--d:.8s"><p class="date">2023.02</p><p class="pl">台灣・馬祖</p><p class="t">台馬二號、三號海纜相繼遭中國籍漁船與貨輪損斷，馬祖對外網路受影響約 50 天。</p></div>
+<div class="ev" style="--d:2.1s"><p class="date">2023.10</p><p class="pl">波羅的海</p><p class="t">芬蘭–愛沙尼亞間的管線與電纜受損，調查指向香港籍貨輪「新新北極熊號」拖錨。</p></div>
+<div class="ev" style="--d:3.4s"><p class="date">2024.02</p><p class="pl">紅海</p><p class="t">遭胡塞武裝攻擊沉沒的貨輪拖錨，扯斷 AAE-1、Seacom、EIG 等多條電纜。</p></div>
+<div class="ev" style="--d:4.7s"><p class="date">2024.11</p><p class="pl">波羅的海</p><p class="t">多條電纜接連受損，「伊鵬3號」、油輪「Eagle S」相繼遭各國調查。</p></div>
+<div class="ev o" style="--d:6s"><p class="date">2025.01–02</p><p class="pl">台灣・北部／澎湖</p><p class="t">「順興39號」疑拖斷跨太平洋海纜；「宏泰58號」損斷台澎三號，船長遭判刑。</p></div>
+</div></div>`,
+a3: `<div class="pc">
+<p class="eb">// PART A ・ 物理層的脆弱性</p>
+<h2>為何難以究責？治理的三個缺口</h2>
+<div class="items">
+<div class="item"><p class="num">01</p><div><h3>管轄真空</h3><p class="t">《聯合國海洋法公約》第 113 條要求各國將破壞海纜入罪，但在 12 浬領海之外，沿岸國對外籍船隻的執法權十分有限。</p></div></div>
+<div class="item"><p class="num">02</p><div><h3>舉證困難</h3><p class="t">拖錨可以是「意外」。權宜船籍讓船籍、船東與實際控制者層層分離，難以證明背後有國家指使。</p></div></div>
+<div class="item"><p class="num o">03</p><div><h3>攻防不對稱</h3><p class="t">維修船稀少、修復動輒數週，破壞成本遠低於防禦成本，形成對攻擊方有利的不對稱。</p></div></div>
+</div>
+<p class="q">應對方向：<span class="c">備援路由</span>（多條海纜＋衛星）、<span class="c">海上監控</span>（海巡與船跡分析）、<span class="c">法律補強</span>（加重刑責、扣船權）</p>
+</div>`,
+b1: `<div class="top"><p class="eb">// PART B ・ 私部門的權力擴張</p><h2>鋪設主力的轉移：從電信商到科技巨頭</h2><p class="lead">海纜的出資者改變了，網路的權力結構也隨之改變。TeleGeography 指出，內容與雲端業者已成為國際頻寬的最大使用者。</p></div>
+<div class="bottom"><table class="tb">
+<tr><th style="width:22%">面向</th><th style="width:39%">過去：國家電信商時代</th><th style="width:39%">現在：科技巨頭時代</th></tr>
+<tr><td>主要出資者</td><td>各國電信商組成國際財團</td><td class="c">Google、Meta、Microsoft、Amazon</td></tr>
+<tr><td>建設目的</td><td>出售頻寬給各國用戶</td><td class="c">串連自家資料中心與雲端服務</td></tr>
+<tr><td>所有權</td><td>多國共有，政府影響力大</td><td class="c">單一企業或少數夥伴持有</td></tr>
+<tr><td>與國家的關係</td><td>受電信特許與法規約束</td><td class="c">企業內部網路，透明度較低</td></tr>
+</table></div>`,
+b2: `<div class="top"><p class="eb">// PART B ・ 私部門的權力擴張</p><h2>案例：科技巨頭如何改寫海纜版圖</h2><p class="lead">啟示：科技巨頭擁有建設能力，但<span class="c">國家仍握有「登陸許可」</span>，這是主權最後、也最關鍵的槓桿。</p></div>
+<div class="bottom cols3">
+<div class="card"><p class="k">CASE 01 ・ GOOGLE</p><h3>自建專屬海纜</h3><p class="t">投資超過 30 條海纜，多條為獨資，如 Dunant（美–法）、Equiano（葡–南非）、Grace Hopper（美–英–西）。</p></div>
+<div class="card"><p class="k">CASE 02 ・ META</p><h3>環繞非洲與全球</h3><p class="t">主導 2Africa 海纜（約 45,000 公里），2025 年再宣布全長逾 50,000 公里的 Waterworth 計畫。</p></div>
+<div class="card o"><p class="k o">CASE 03 ・ PLCN</p><h3>被地緣政治改道</h3><p class="t">Google 與 Meta 投資的太平洋光纜，2020 年美國以國安為由拒絕其連接香港，改接台灣與菲律賓。</p></div>
+</div>`,
+b3: `<div class="pc">
+<p class="eb">// PART B ・ 私部門的權力擴張</p>
+<h2>國家主權面臨的三重挑戰</h2>
+<div class="rows">
+<div class="row"><b>管轄困境</b><span>電纜橫跨多國海域、由私人企業持有，單一國家難以監管其營運、資料流向與安全標準。</span></div>
+<div class="row"><b>依賴與不對等</b><span>許多開發中國家的國際連線，取決於少數科技巨頭的投資決策，引發「數位殖民」的疑慮。</span></div>
+<div class="row"><b class="o-t">大國競爭代理化</b><span>美國「乾淨網路」排除中國業者、華為海洋（今 HMN Tech）遭制裁：企業成為中美科技競爭的前線。</span></div>
+</div>
+<p class="q o">但國家並未退場：<span class="c">登陸許可、外資審查、資料在地化法規</span>仍是國家可動用的權力工具。</p>
+</div>`,
+c1: `<div class="pc">
+<p class="eb">// PART C ・ 太空中的主權爭議</p>
+<h2>低軌衛星：網路主權的新邊疆</h2>
+<p class="lead">不需要海纜與登陸站，直接把網路從太空送到用戶手上，也把控制權交到營運商手上。</p>
+<table class="tb" style="margin-top:1em">
+<tr><th>項目</th><th>同步軌道 GEO</th><th>低軌道 LEO</th></tr>
+<tr><td>軌道高度</td><td>約 36,000 公里</td><td class="c">約 500–2,000 公里</td></tr>
+<tr><td>傳輸延遲</td><td>高（約 600 毫秒）</td><td class="c">低（數十毫秒）</td></tr>
+<tr><td>衛星規模</td><td>數顆大型衛星</td><td class="c">數千顆組成星系</td></tr>
+<tr><td>主導者</td><td>國家、國際組織</td><td class="c">私人企業為主</td></tr>
+</table>
+<div class="players"><span><b>Starlink</b> ・ SpaceX（美）</span><span><b>Amazon Leo</b>（原 Kuiper）</span><span><b>千帆／國網</b> ・ 中國</span><span><b>OneWeb</b> ・ 與中華電信合作</span></div>
+</div>`,
+c2: `<div class="pc">
+<p class="eb">// PART C ・ 太空中的主權爭議</p>
+<h2>案例：烏克蘭戰場上的 Starlink</h2>
+<div class="steps">
+<div class="st-i" style="--d:.5s"><p class="k">2022.02</p><h3>數日內啟用</h3><p class="t">俄軍入侵後，烏克蘭副總理公開向馬斯克求援；SpaceX 隨即開通服務並運送終端設備。</p></div>
+<div class="st-i o" style="--d:3.5s"><p class="k o">2022.09</p><h3>拒絕延伸服務</h3><p class="t">據傳記作家 Isaacson 記述，馬斯克拒絕在克里米亞附近啟用服務，影響烏軍一次無人艇行動。</p></div>
+<div class="st-i" style="--d:6.2s"><p class="k">2023.06</p><h3>國家「買回」控制</h3><p class="t">美國國防部與 SpaceX 簽約，為烏克蘭採購 Starlink 服務，以合約重新取得部分主導權。</p></div>
+</div>
+<p class="q">一家企業的執行長，握有<span class="c">戰場通訊的開關</span>。災區也一樣：2022 年東加海底火山震斷唯一海纜，衛星成為對外聯繫的生命線。</p>
+</div>`,
+c3: `<div class="pc">
+<p class="eb">// PART C ・ 太空中的主權爭議</p>
+<h2>權力天平如何改變？</h2>
+<div class="cols2">
+<div class="card"><p class="k">STATE ・ 國家仍握有</p><ul class="lst"><li>頻譜分配與落地執照</li><li>外資持股限制與國安審查</li><li>《外太空條約》第 6 條：國家須為本國私人太空活動負責</li><li>政府採購合約</li></ul></div>
+<div class="card o"><p class="k o">FIRM ・ 企業新取得</p><ul class="lst"><li>技術、資本與發射能力的寡占</li><li>決定服務開或關的「開關權」</li><li>掌握資料流向與服務定價</li><li>跨國營運，分散於多個管轄區</li></ul></div>
+</div>
+<div class="card o" style="margin-top:1em"><p class="k o">TAIWAN ・ 我們的處境</p><p class="t">對外連線高度依賴海纜，又頻遭斷纜威脅。政府推動<span class="c">非同步軌道衛星韌性計畫</span>，由中華電信與 OneWeb 合作；Starlink 則因外資持股限制，未在台灣落地營運（截至 2025 年）。</p></div>
+</div>`,
+closing: `<div class="pc center">
+<p class="eb">// 結論</p>
+<h1>誰掌握基礎設施，<br>誰就參與制定規則。</h1>
+<p class="lead">數位時代的主權，不再只是領土與領海，而是一個國家能否確保自己的網路：</p>
+<div class="kws"><span>連得上 ・ Connectivity</span><span>斷不了 ・ Resilience</span><span>看得見 ・ Visibility</span></div>
+</div>`,
+discuss: `<div class="pc">
+<p class="eb">// 討論</p>
+<h2>留給大家的三個問題</h2>
+<div style="margin-top:1em">
+<div class="qrow"><p class="num">Q1</p><p>海底電纜是否應被視為「全球公共財」，並以新的國際條約加以保護？</p></div>
+<div class="qrow"><p class="num">Q2</p><p>當私人企業握有戰場與災區的通訊開關，國家應如何監管、監管到什麼程度？</p></div>
+<div class="qrow"><p class="num o">Q3</p><p>對台灣而言，最優先的數位韌性投資是：更多海纜、自主衛星，還是國際合作？</p></div>
+</div>
+<p class="qa">Q &amp; A ・ 謝謝聆聽</p>
+</div>`,
+sources: `<div class="pc">
+<p class="eb">// REFERENCES</p>
+<h2>參考資料</h2>
+<ul class="refs">
+<li>Farrell, H., &amp; Newman, A. L. (2019). Weaponized Interdependence. <i>International Security</i>, 44(1), 42–79.</li>
+<li>Strange, S. (1988). <i>States and Markets</i>. London: Pinter.</li>
+<li>《聯合國海洋法公約》（UNCLOS）第 113 條；《外太空條約》（1967）第 6 條</li>
+<li>TeleGeography, <i>Submarine Cable Map</i> 及相關產業報告（607 條在役、1,893 個登陸站，2026）</li>
+<li>The Register／ASPI（2024）：四大科技巨頭海纜容量占比與持有海纜數</li>
+<li>公視（國安局：台灣每年約 7–8 次斷纜）；NOWNEWS（宏泰58 案）</li>
+<li>Isaacson, W. (2023). <i>Elon Musk</i>. New York: Simon &amp; Schuster.</li>
+<li>Google Cloud、Meta 官方海纜計畫公告（Dunant、Equiano、2Africa、Waterworth）</li>
+<li>美國聯邦通訊委員會（FCC）／Team Telecom：PLCN 審查相關文件（2020）</li>
+<li>新聞報導：中央社、Reuters、BBC（馬祖斷纜、波羅的海、紅海、台澎三號事件）</li>
+<li>數位發展部：非同步軌道衛星通訊韌性相關資料</li>
+</ul>
+<p class="t" style="margin-top:1em">註：地圖與衛星畫面為示意，未依實際比例或真實路由繪製。</p>
+</div>`
+};
+const steps = [
+  { id: 'slide', sec: '開場', who: '全組', auto: true, dur: 9, noFadeOut: true, draw: sceneSlide, cues: [{ t: 3, m: '又是一份無聊的報告？' }], notes: '開場動畫會自動播放約 100 秒，播完停在封面。需要跳過時按 →。' },
+  { id: 'anchor', sec: '開場', who: '全組', auto: true, dur: 17, noFadeIn: true, draw: sceneAnchor, cues: [{ t: .6, m: '海面上，一切平靜。' }, { t: 3.4, m: '這是一個錨。' }, { t: 6.3, m: '它只是「不小心」拖過海底……' }, { t: 9.9, m: '不需要飛彈，就能切斷一座島的網路。', s: '2023 馬祖 ・ 2024 紅海 ・ 2025 台澎三號' }], notes: '開場動畫：船錨拖斷海纜。' },
+  { id: 'cables', sec: '開場', who: '全組', auto: true, dur: 13, draw: sceneCables, cues: [{ t: .6, m: '把鏡頭拉遠。' }, { t: 2.6, m: '全球 95% 以上的跨國網路流量，都走海底電纜。' }, { t: 7.2, m: '而鋪設它們的，越來越多是科技巨頭。', s: 'GOOGLE ・ META ・ MICROSOFT ・ AMAZON' }], notes: '開場動畫：全球海纜網。' },
+  { id: 'count', sec: '開場', who: '全組', auto: true, dur: 9, layout: 'low', draw: u => NET.network(u), html: PANEL.count, notes: '開場動畫：全球 607 條在役海纜系統（TeleGeography 2026）。' },
+  { id: 'owners', sec: '開場', who: '全組', auto: true, dur: 11, layout: 'low', draw: u => NET.owners(u), html: PANEL.owners, notes: '開場動畫：四大科技巨頭用掉的海纜容量，從十年前不到 10% 到現在 71%（The Register／ASPI）。' },
+  { id: 'taiwan', sec: '開場', who: '全組', auto: true, dur: 12, layout: 'low', draw: u => NET.taiwan(u), html: PANEL.taiwan, notes: '開場動畫：台灣周邊 25 條海纜，每年斷 7 到 8 次（公視引國安局）；宏泰58 案。' },
+  { id: 'orbit', sec: '開場', who: '全組', auto: true, dur: 13, draw: sceneOrbit, cues: [{ t: .8, m: '然後，網路搬上了太空。' }, { t: 4.4, m: '低軌衛星不需要海纜，也不需要登陸站。' }, { t: 8.4, m: '數千顆衛星，屬於同一家公司。', s: 'STARLINK ・ SPACEX' }], notes: '開場動畫：低軌衛星。' },
+  { id: 'switch', sec: '開場', who: '全組', auto: true, dur: 11, draw: sceneSwitch, cues: [{ t: .6, m: '那麼，誰握有開關？' }, { t: 3.4, m: '2022 年，SpaceX 執行長拒絕在克里米亞附近開通服務。', s: '據 ISAACSON《ELON MUSK》（2023）記述' }, { t: 7.4, m: '戰場上的通訊，取決於一家公司的決定。' }], notes: '開場動畫：開關。' },
+  { id: 'title', sec: '開場', who: '全組', dur: 10, draw: sceneTitle, cues: [{ t: 5.8, m: '', s: '按 → 進入報告' }], notes: '封面。介紹題目與分工：A 物理層、B 私部門、C 太空。' },
+  { id: 'hook', sec: '開場', who: '全組', layout: 'left', draw: sceneHook, html: PANEL.hook, notes: '95% 以上的跨國流量靠海底電纜；過去鋪纜的是國家電信商，現在是科技巨頭；再加上低軌衛星崛起。拋出核心問題：國家主權 vs. 跨國科技巨頭。' },
+  { id: 'layers', sec: '開場', who: '全組', layout: 'layers', draw: sceneLayers, html: PANEL.layers, notes: '畫面由下往上是三個層次：海底（組員 A）、企業（組員 B）、太空（組員 C）。' },
+  { id: 'theory', sec: '開場', who: '全組', layout: 'left', draw: sceneHub, html: PANEL.theory, notes: '右邊動畫示範：所有連線都經過樞紐，掌握樞紐的人可以「監看」，也可以「阻斷」。這就是武器化的相互依賴；Strange 的結構性權力則說明掌握結構的人能設定規則。' },
+  { id: 'a1', sec: 'PART A', who: '組員 A', layout: 'frame', draw: sceneAnatomy, html: PANEL.a1, notes: '組員 A。說明海底電纜的路徑：資料中心 → 登陸站 → 海底電纜（中繼器）→ 對岸登陸站。再點出三個咽喉點，呼應「咽喉點效應」。' },
+  { id: 'a2', sec: 'PART A', who: '組員 A', layout: 'frame', draw: sceneIncidents, html: PANEL.a2, notes: '組員 A。地圖依序亮起五起事件，橘色是台灣案例。重點：幾乎都是「拖錨」，攻擊方可以否認，這就是灰色地帶衝突。報告前請再查證最新案件進度。' },
+  { id: 'a3', sec: 'PART A', who: '組員 A', layout: 'right', draw: sceneJurisdiction, html: PANEL.a3, notes: '組員 A 收尾。動畫：船在 12 浬領海之外拖錨斷纜，沿岸國很難執法。說明管轄、舉證、攻防不對稱三個缺口，最後轉場給組員 B：「這些電纜，現在又是誰在蓋的？」' },
+  { id: 'b1', sec: 'PART B', who: '組員 B', layout: 'frame', draw: sceneOwnership, html: PANEL.b1, notes: '組員 B。上面的多色電纜代表過去各國電信商合資；下面的單一電纜代表現在科技巨頭自建自用。' },
+  { id: 'b2', sec: 'PART B', who: '組員 B', layout: 'frame', draw: scenePLCN, html: PANEL.b2, notes: '組員 B。動畫示範 PLCN：原本要接香港，被美國否決後改接台灣與菲律賓。企業有錢有技術，但上岸要經過國家。' },
+  { id: 'b3', sec: 'PART B', who: '組員 B', layout: 'left', draw: sceneGate, html: PANEL.b3, notes: '組員 B 收尾。三重挑戰：管轄、依賴、代理化。右邊動畫：海纜到了岸邊，要國家蓋章才能上岸。轉場給組員 C：「如果連海纜都不用了呢？」' },
+  { id: 'c1', sec: 'PART C', who: '組員 C', layout: 'right', draw: sceneGeoLeo, html: PANEL.c1, notes: '組員 C。左邊動畫比較同步衛星與低軌衛星的距離與延遲（示意，非比例）。低軌星系主要由私人企業經營；美國企業主導、中國國家主導。' },
+  { id: 'c2', sec: 'PART C', who: '組員 C', layout: 'left', draw: sceneUkraine, html: PANEL.c2, notes: '組員 C。動畫依序：烏克蘭開通、克里米亞附近被關閉、美國國防部合約。關鍵：戰場通訊的開關在企業手上。' },
+  { id: 'c3', sec: 'PART C', who: '組員 C', layout: 'left', draw: sceneBalance, html: PANEL.c3, notes: '組員 C 收尾。天平：國家與企業各自的權力來源，目前往企業傾斜。最後回到台灣處境。報告前請確認 Starlink 在台最新狀況。' },
+  { id: 'closing', sec: '結尾', who: '全組', layout: 'top', draw: sceneRestore, html: PANEL.closing, notes: '全組結論。開場被拖斷的海纜，在這裡重新接上。回扣結構性權力：掌握基礎設施的人，就能參與制定規則。' },
+  { id: 'discuss', sec: '結尾', who: '全組', layout: 'top', draw: (u, T) => sceneHorizon(u, T), html: PANEL.discuss, notes: '開放討論。可以先請台下針對 Q3 舉手投票，再請不同選擇的同學說明理由。' },
+  { id: 'sources', sec: '結尾', who: '全組', layout: 'top', draw: (u, T) => sceneHorizon(u, T, .45), html: PANEL.sources, notes: '參考資料。報告前請各組員補上自己引用的新聞連結與日期。' }
+];
+const N = steps.length;
+
+/* ================= runtime ================= */
+const panel = $('#panel'), shade = $('#shade'), cap = $('#cap'), capMain = $('#capMain'), capSub = $('#capSub');
+const intro = $('#intro'), bar = $('#bar'), hud = $('#hud'), hudL = $('#hudL'), hudR = $('#hudR'), notes = $('#notes'), notesText = $('#notesText'), noteBtn = $('#noteBtn');
+const now = () => performance.now() / 1000;
+const T0 = now();
+let cur = 0, stepT0 = now(), started = false, capKey = null, capTimer = 0;
+const segsEl = $('#segs');
+const secCls = { 'PART A': 's-A', 'PART B': 's-B', 'PART C': 's-C' };
+const segs = steps.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'seg ' + (secCls[s.sec] || ''); b.id = 'seg-' + s.id; b.setAttribute('aria-label', `第 ${i + 1} 頁 ・ ${s.sec}`); b.addEventListener('click', e => { e.stopPropagation(); go(i); }); segsEl.appendChild(b); return b; });
+
+function buildPanel() {
+  const s = steps[cur];
+  shade.className = 'shade ' + (s.layout || '');
+  panel.className = 'panel L-' + (s.layout || 'none');
+  panel.innerHTML = s.html || '';
+  panel.querySelectorAll('.pc > *, .top > *, .bottom > *, .ltitle > *, .lcard, .cols3 > *, .stack > *, .rows > *, .items > *').forEach((el, k) => { el.classList.add('rise'); el.style.setProperty('--i', k); });
+  void panel.offsetWidth; panel.classList.add('in');
+  panel.querySelectorAll('[data-count]').forEach(el => {
+    const to = +el.dataset.count, from = +(el.dataset.from || 0), dur = +(el.dataset.dur || 1.4), delay = el.dataset.delay == null ? .5 : +el.dataset.delay, suf = el.dataset.suffix || '', t0 = now();
+    const tick = () => { const f = easeOut((now() - t0 - delay) / dur); el.textContent = Math.round(lerp(from, to, f)).toLocaleString('en-US') + suf; if (f < 1 && el.isConnected) requestAnimationFrame(tick); }; tick();
+  });
+  notesText.textContent = s.notes || '';
+  hudL.innerHTML = `<b>${s.sec}</b> ・ ${s.who}`;
+  hudR.textContent = `${String(cur + 1).padStart(2, '0')} / ${N}`;
+  segs.forEach((b, k) => { b.classList.toggle('on', k === cur); b.classList.toggle('done', k < cur); });
+  capKey = null; if (!s.cues) { cap.classList.add('out'); }
+}
+function go(i) { cur = clamp(i, 0, N - 1); stepT0 = now(); started = true; intro.hidden = true; buildPanel(); poke(); }
+function updateCaption(u) {
+  const s = steps[cur]; let cue = null;
+  if (s.cues) { for (const c of s.cues) if (u >= c.t) cue = c; if (s.auto && u > s.dur - .7) cue = null; }
+  const key = cue ? cur + ':' + cue.t : '';
+  if (key === capKey) return; capKey = key;
+  cap.classList.add('out'); clearTimeout(capTimer);
+  capTimer = setTimeout(() => { capMain.textContent = cue ? cue.m : ''; capSub.textContent = cue && cue.s ? cue.s : ''; if (cue) cap.classList.remove('out'); }, 260);
+}
+function render() {
+  if (!W) return;
+  const s = steps[cur], u = started ? now() - stepT0 : 0, T = now() - T0;
+  if (started && s.auto && u >= s.dur) { go(cur + 1); return render(); }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  s.draw(u, T);
+  const fi = (s.noFadeIn || !started) ? 1 : sm(0, .55, u);
+  const fo = (s.auto && !s.noFadeOut) ? 1 - sm(s.dur - .7, s.dur, u) : 1;
+  const a = 1 - Math.min(fi, fo);
+  if (a > .001) { ctx.fillStyle = `rgba(5,8,15,${a})`; ctx.fillRect(0, 0, W, H); }
+  updateCaption(u);
+}
+function frame() { render(); requestAnimationFrame(frame); }
+let idleT = 0;
+function poke() {
+  bar.classList.remove('hide'); hud.classList.remove('hide'); stage.classList.remove('nocursor');
+  clearTimeout(idleT); idleT = setTimeout(() => { if (started) { bar.classList.add('hide'); stage.classList.add('nocursor'); } }, 2600);
+}
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); hookCache.k = ''; }
+function toggleFs() { try { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {}); } catch (e) {} }
+function toggleNotes() { notes.hidden = !notes.hidden; noteBtn.setAttribute('aria-pressed', String(!notes.hidden)); }
+const next = () => started ? go(cur + 1) : go(0);
+const prev = () => go(cur - 1);
+
+$('#bigPlay').addEventListener('click', e => { e.stopPropagation(); go(0); });
+intro.addEventListener('click', () => go(0));
+$('#next').addEventListener('click', e => { e.stopPropagation(); next(); });
+$('#prev').addEventListener('click', e => { e.stopPropagation(); prev(); });
+$('#fs').addEventListener('click', e => { e.stopPropagation(); toggleFs(); });
+noteBtn.addEventListener('click', e => { e.stopPropagation(); toggleNotes(); });
+notes.addEventListener('click', e => e.stopPropagation());
+stage.addEventListener('click', e => { if (e.target.closest('button, a, .bar, .notes')) return; if (window.innerWidth <= 760 && e.target.closest('.panel')) return; next(); });
+stage.addEventListener('mousemove', poke);
+stage.addEventListener('touchstart', poke, { passive: true });
+window.addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(N - 1);
+  else if (e.key === 'f' || e.key === 'F') toggleFs();
+  else if (e.key === 'n' || e.key === 'N') toggleNotes();
+});
+window.addEventListener('resize', resize);
+window.goTo = (i, uOff = 0) => { go(i); stepT0 -= uOff; };
+resize(); buildPanel(); panel.classList.remove('in');
+requestAnimationFrame(frame);
+})();
+</script>
