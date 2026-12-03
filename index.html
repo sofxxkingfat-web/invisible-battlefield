@@ -989,15 +989,15 @@ function scenePLCN(u, T) {
   P.grid(2.5, .14);
   [['sin', 'hkg'], ['hkg', 'tpe'], ['tpe', 'tyo'], ['tyo', 'lax'], ['sin', 'mnl'], ['tyo', 'gum']].forEach(([a, b]) => glowLine(arcPts(P.node(a), P.node(b), .14, 40), '61,214,245', Math.max(1.2, H * .0022), .45));
   const fs = Math.max(12, H * .02), toHK = arcPts(P.node('lax'), P.node('hkg'), .12, 80);
-  const p1 = easeOut((u - .8) / 2) * .88, blocked = u > 2.9, fade = sm(3.3, 4, u);
+  const p1 = easeOut((u - .8) / 2), blocked = u > 2.9, fade = sm(3.3, 4, u);
   if (p1 > 0) {
     if (fade < 1) glowLine(toHK, '255,159,67', Math.max(2, H * .004), 1 - fade, Math.floor(p1 * toHK.length));
-    if (fade > 0) { ctx.save(); ctx.setLineDash([6, 7]); ctx.strokeStyle = `rgba(255,90,70,${.6 * fade})`; ctx.lineWidth = 2; poly(toHK, Math.floor(.88 * toHK.length)); ctx.restore(); }
+    if (fade > 0) { ctx.save(); ctx.setLineDash([6, 7]); ctx.strokeStyle = `rgba(255,90,70,${.6 * fade})`; ctx.lineWidth = 2; poly(toHK, toHK.length); ctx.restore(); }
   }
   if (blocked) {
-    const bp = at(toHK, .88), a = sm(2.9, 3.3, u), s = H * .022;
+    const bp = P.node('hkg'), a = sm(2.9, 3.3, u), s = H * .022;
     ctx.strokeStyle = `rgba(255,90,70,${a})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bp[0] - s, bp[1] - s); ctx.lineTo(bp[0] + s, bp[1] + s); ctx.moveTo(bp[0] + s, bp[1] - s); ctx.lineTo(bp[0] - s, bp[1] + s); ctx.stroke();
-    label('2020 美國以國安為由，否決連接香港', bp[0] - W * .01, bp[1] + H * .07, { a, color: '#FF7864', size: fs, align: 'left' });
+    label('2020 美國以國安為由，否決連接香港', bp[0] - W * .03, bp[1] + H * .125, { a, color: '#FF7864', size: fs, align: 'left' });
   }
   ['tpe', 'mnl'].forEach((n, k) => {
     const pr = easeOut((u - 3.6 - k * .3) / 1.8); if (pr <= 0) return;
