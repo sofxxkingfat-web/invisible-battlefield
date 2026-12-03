@@ -179,6 +179,8 @@ ul.lst { margin: .3em 0 0; padding-left: 1.2em; font-size: clamp(13px, 1.08vw, 2
   .row { grid-template-columns: 1fr; gap: .2em; }
   .hud span:last-child { display: none; }
 }
+/* 隱藏小字：左上角段落／負責人、各頁 // 小標、開場操作提示 */
+#hudL, .eb, .intro-s { display: none; }
 </style>
 
 <div id="stage">
@@ -1380,7 +1382,7 @@ const steps = [
   { id: 'taiwan', sec: '開場', who: '全組', auto: true, dur: 12, layout: 'low', draw: u => NET.taiwan(u), html: PANEL.taiwan, notes: '開場動畫：台灣周邊 27 條海纜（16 條國際、11 條國內），每年斷 7 到 8 次（公視引國安局）。宏泰58 案：船長二審維持判刑 3 年定讞，另遭民事判賠中華電信約 1,822 萬元。' },
   { id: 'orbit', sec: '開場', who: '全組', auto: true, dur: 13, draw: sceneOrbit, cues: [{ t: .8, m: '然後，網路搬上了太空。' }, { t: 4.4, m: '低軌衛星不需要海纜，也不需要登陸站。' }, { t: 8.4, m: '數千顆衛星，屬於同一家公司。', s: 'STARLINK ・ SPACEX' }], notes: '開場動畫：低軌衛星。' },
   { id: 'switch', sec: '開場', who: '全組', auto: true, dur: 11, draw: sceneSwitch, cues: [{ t: .6, m: '那麼，誰握有開關？' }, { t: 3.4, m: '2022 年，SpaceX 執行長拒絕在克里米亞附近開通服務。', s: '據 ISAACSON《ELON MUSK》（2023）記述' }, { t: 7.4, m: '戰場上的通訊，取決於一家公司的決定。' }], notes: '開場動畫：開關。' },
-  { id: 'title', sec: '開場', who: '全組', dur: 10, draw: sceneTitle, cues: [{ t: 5.8, m: '', s: '按 → 進入報告' }], notes: '封面。介紹題目與分工：A 物理層、B 私部門、C 太空。' },
+  { id: 'title', sec: '開場', who: '全組', dur: 10, draw: sceneTitle, notes: '封面。介紹題目與分工：A 物理層、B 私部門、C 太空。' },
   { id: 'hook', sec: '開場', who: '全組', layout: 'left', draw: sceneHook, html: PANEL.hook, notes: '95% 以上的跨國流量靠海底電纜；過去鋪纜的是國家電信商，現在是科技巨頭；再加上低軌衛星崛起。拋出核心問題：國家主權 vs. 跨國科技巨頭。' },
   { id: 'layers', sec: '開場', who: '全組', layout: 'layers', draw: sceneLayers, html: PANEL.layers, notes: '畫面由下往上是三個層次：海底（組員 A）、企業（組員 B）、太空（組員 C）。' },
   { id: 'theory', sec: '開場', who: '全組', layout: 'left', draw: sceneHub, html: PANEL.theory, notes: '右邊動畫示範：所有連線都經過樞紐，掌握樞紐的人可以「監看」，也可以「阻斷」。這就是武器化的相互依賴；Strange 的結構性權力則說明掌握結構的人能設定規則。' },
