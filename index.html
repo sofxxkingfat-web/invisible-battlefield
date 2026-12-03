@@ -305,7 +305,7 @@ function boringTitle(r, u) {
   ctx.fillText(tt, x + w / 2, y + h * .47);
   if (u < 3.4 && (u < 1.8 || Math.floor(u * 2.2) % 2 === 0)) { const tw = ctx.measureText(tt).width; ctx.fillRect(x + w / 2 + tw / 2 + 3, y + h * .405, Math.max(1.5, h * .004), h * .08); }
   const a = sm(1.8, 2.3, u);
-  if (a > 0) { ctx.globalAlpha = a; ctx.font = `${h * .04}px ${FB}`; ctx.fillStyle = '#8a8a8a'; ctx.fillText('國際政治經濟學 期末報告', x + w / 2, y + h * .6); ctx.globalAlpha = 1; }
+  if (a > 0) { ctx.globalAlpha = a; ctx.font = `${h * .04}px ${FB}`; ctx.fillStyle = '#4a4a4a'; ctx.fillText('國際政治經濟學 ・ 小組報告', x + w / 2, y + h * .6); ctx.globalAlpha = 1; }
   ctx.textAlign = 'left';
 }
 function techSlide(r, u) {
@@ -1165,7 +1165,7 @@ const NET = (() => {
       return { p1, p2, c: [(p1[0] + p2[0]) / 2 * .7 + ex * .3, (p1[1] + p2[1]) / 2 * .7 + ey * .3 - ry * .25], o: Math.random() }; });
     arcs.globe = { ex, ey, rx, ry };
     const tx = W < 600 ? W * .6 : W * .66, ty = W < 600 ? H * .26 : H * .42, th = Math.min(H * .42, W * .5);
-    tw = { tx, ty, th, lines: Array.from({ length: 25 }, (_, i) => { const intl = i < 15, a = intl ? (-1.9 + i * .26 + Rr(-.06, .06)) : [2.7, 2.85, 3.0, 3.15, 3.3, 2.2, 2.35, 2.5, 3.45, 3.6][i - 15];
+    tw = { tx, ty, th, lines: Array.from({ length: 27 }, (_, i) => { const intl = i < 16, a = intl ? (-1.9 + i * .245 + Rr(-.06, .06)) : [2.7, 2.85, 3.0, 3.15, 3.3, 2.2, 2.35, 2.5, 3.45, 3.6, 3.75][i - 16];
       return { a, len: intl ? Math.max(W, H) : th * Rr(.45, .75), intl, brk: Rr(0, 1) }; }) };
   }
   function sea(t) {
@@ -1228,8 +1228,9 @@ owners: `<div class="pc"><span class="chip">開場</span>
 </div>
 <p class="t2 late" style="--d:2.5s">各家部分或全部持有的海纜數</p></div>`,
 taiwan: `<div class="pc"><span class="chip">組員 A｜物理層的脆弱性</span>
-<h2>台灣周邊 25 條海纜，每年斷 7 到 8 次。</h2>
-<p class="t2 late" style="--d:3.5s">2025 年 2 月，權宜輪「宏泰58」拖斷台澎 3 號海纜，船長被判刑 3 年，被稱為全球首例以刑事程序追訴的海纜破壞案。斷纜，是不必開戰的「灰色地帶」手段。</p></div>`,
+<h2>台灣周邊 27 條海纜，每年斷 7 到 8 次。</h2>
+<p class="t2">16 條國際、11 條國內。</p>
+<p class="t2 late" style="--d:3.5s">2025 年 2 月，權宜輪「宏泰58」拖斷台澎 3 號海纜，船長二審維持判刑 3 年定讞，並遭民事判賠中華電信約 1,822 萬元，被稱為全球首例以刑事程序追訴的海纜破壞案。斷纜，是不必開戰的「灰色地帶」手段。</p></div>`,
 hook:`<div class="pc">
 <p class="eb">// 01 ・ 問題意識</p>
 <h2>網路的命脈，藏在海底</h2>
@@ -1273,7 +1274,7 @@ a3: `<div class="pc">
 <p class="eb">// PART A ・ 物理層的脆弱性</p>
 <h2>為何難以究責？治理的三個缺口</h2>
 <div class="items">
-<div class="item"><p class="num">01</p><div><h3>管轄真空</h3><p class="t">《聯合國海洋法公約》第 113 條要求各國將破壞海纜入罪，但在 12 浬領海之外，沿岸國對外籍船隻的執法權十分有限。</p></div></div>
+<div class="item"><p class="num">01</p><div><h3>管轄真空</h3><p class="t">《聯合國海洋法公約》第 113 條要求各國將破壞海纜入罪，但公海上原則上採船旗國管轄：在 12 浬領海之外，沿岸國對外籍船隻的執法權十分有限。</p></div></div>
 <div class="item"><p class="num">02</p><div><h3>舉證困難</h3><p class="t">拖錨可以是「意外」。權宜船籍讓船籍、船東與實際控制者層層分離，難以證明背後有國家指使。</p></div></div>
 <div class="item"><p class="num o">03</p><div><h3>攻防不對稱</h3><p class="t">維修船稀少、修復動輒數週，破壞成本遠低於防禦成本，形成對攻擊方有利的不對稱。</p></div></div>
 </div>
@@ -1333,7 +1334,7 @@ c3: `<div class="pc">
 <div class="card"><p class="k">STATE ・ 國家仍握有</p><ul class="lst"><li>頻譜分配與落地執照</li><li>外資持股限制與國安審查</li><li>《外太空條約》第 6 條：國家須為本國私人太空活動負責</li><li>政府採購合約</li></ul></div>
 <div class="card o"><p class="k o">FIRM ・ 企業新取得</p><ul class="lst"><li>技術、資本與發射能力的寡占</li><li>決定服務開或關的「開關權」</li><li>掌握資料流向與服務定價</li><li>跨國營運，分散於多個管轄區</li></ul></div>
 </div>
-<div class="card o" style="margin-top:1em"><p class="k o">TAIWAN ・ 我們的處境</p><p class="t">對外連線高度依賴海纜，又頻遭斷纜威脅。政府推動<span class="c">非同步軌道衛星韌性計畫</span>，由中華電信與 OneWeb 合作；Starlink 則因外資持股限制，未在台灣落地營運（截至 2025 年）。</p></div>
+<div class="card o" style="margin-top:1em"><p class="k o">TAIWAN ・ 我們的處境</p><p class="t">對外連線高度依賴海纜，又頻遭斷纜威脅。政府推動<span class="c">非同步軌道衛星韌性計畫</span>，目前以中華電信與 OneWeb 合作為主，並評估 Amazon Leo 等其他低軌衛星備援。2026 年 7 月立法院三讀修正《電信管理法》（「星鏈條款」），鬆綁外資持股限制；但 Starlink 評估台灣行動網路覆蓋率高、商業誘因不足，態度冷淡，至今仍未申請落地。</p></div>
 </div>`,
 closing: `<div class="pc center">
 <p class="eb">// 結論</p>
@@ -1376,7 +1377,7 @@ const steps = [
   { id: 'cables', sec: '開場', who: '全組', auto: true, dur: 13, draw: sceneCables, cues: [{ t: .6, m: '把鏡頭拉遠。' }, { t: 2.6, m: '全球 95% 以上的跨國網路流量，都走海底電纜。' }, { t: 7.2, m: '而鋪設它們的，越來越多是科技巨頭。', s: 'GOOGLE ・ META ・ MICROSOFT ・ AMAZON' }], notes: '開場動畫：全球海纜網。' },
   { id: 'count', sec: '開場', who: '全組', auto: true, dur: 9, layout: 'low', draw: u => NET.network(u), html: PANEL.count, notes: '開場動畫：全球 607 條在役海纜系統（TeleGeography 2026）。' },
   { id: 'owners', sec: '開場', who: '全組', auto: true, dur: 11, layout: 'low', draw: u => NET.owners(u), html: PANEL.owners, notes: '開場動畫：四大科技巨頭用掉的海纜容量，從十年前不到 10% 到現在 71%（The Register／ASPI）。' },
-  { id: 'taiwan', sec: '開場', who: '全組', auto: true, dur: 12, layout: 'low', draw: u => NET.taiwan(u), html: PANEL.taiwan, notes: '開場動畫：台灣周邊 25 條海纜，每年斷 7 到 8 次（公視引國安局）；宏泰58 案。' },
+  { id: 'taiwan', sec: '開場', who: '全組', auto: true, dur: 12, layout: 'low', draw: u => NET.taiwan(u), html: PANEL.taiwan, notes: '開場動畫：台灣周邊 27 條海纜（16 條國際、11 條國內），每年斷 7 到 8 次（公視引國安局）。宏泰58 案：船長二審維持判刑 3 年定讞，另遭民事判賠中華電信約 1,822 萬元。' },
   { id: 'orbit', sec: '開場', who: '全組', auto: true, dur: 13, draw: sceneOrbit, cues: [{ t: .8, m: '然後，網路搬上了太空。' }, { t: 4.4, m: '低軌衛星不需要海纜，也不需要登陸站。' }, { t: 8.4, m: '數千顆衛星，屬於同一家公司。', s: 'STARLINK ・ SPACEX' }], notes: '開場動畫：低軌衛星。' },
   { id: 'switch', sec: '開場', who: '全組', auto: true, dur: 11, draw: sceneSwitch, cues: [{ t: .6, m: '那麼，誰握有開關？' }, { t: 3.4, m: '2022 年，SpaceX 執行長拒絕在克里米亞附近開通服務。', s: '據 ISAACSON《ELON MUSK》（2023）記述' }, { t: 7.4, m: '戰場上的通訊，取決於一家公司的決定。' }], notes: '開場動畫：開關。' },
   { id: 'title', sec: '開場', who: '全組', dur: 10, draw: sceneTitle, cues: [{ t: 5.8, m: '', s: '按 → 進入報告' }], notes: '封面。介紹題目與分工：A 物理層、B 私部門、C 太空。' },
@@ -1391,7 +1392,7 @@ const steps = [
   { id: 'b3', sec: 'PART B', who: '組員 B', layout: 'left', draw: sceneGate, html: PANEL.b3, notes: '組員 B 收尾。三重挑戰：管轄、依賴、代理化。右邊動畫：海纜到了岸邊，要國家蓋章才能上岸。轉場給組員 C：「如果連海纜都不用了呢？」' },
   { id: 'c1', sec: 'PART C', who: '組員 C', layout: 'right', draw: sceneGeoLeo, html: PANEL.c1, notes: '組員 C。左邊動畫比較同步衛星與低軌衛星的距離與延遲（示意，非比例）。低軌星系主要由私人企業經營；美國企業主導、中國國家主導。' },
   { id: 'c2', sec: 'PART C', who: '組員 C', layout: 'left', draw: sceneUkraine, html: PANEL.c2, notes: '組員 C。動畫依序：烏克蘭開通、克里米亞附近被關閉、美國國防部合約。關鍵：戰場通訊的開關在企業手上。' },
-  { id: 'c3', sec: 'PART C', who: '組員 C', layout: 'left', draw: sceneBalance, html: PANEL.c3, notes: '組員 C 收尾。天平：國家與企業各自的權力來源，目前往企業傾斜。最後回到台灣處境。報告前請確認 Starlink 在台最新狀況。' },
+  { id: 'c3', sec: 'PART C', who: '組員 C', layout: 'left', draw: sceneBalance, html: PANEL.c3, notes: '組員 C 收尾。天平：國家與企業各自的權力來源，目前往企業傾斜。最後回到台灣處境：2026 年 7 月「星鏈條款」已鬆綁外資限制，但 Starlink 嫌商業誘因不足仍未申請落地；台灣以中華電信＋OneWeb 為主，並評估 Amazon Leo 等備援。' },
   { id: 'closing', sec: '結尾', who: '全組', layout: 'top', draw: sceneRestore, html: PANEL.closing, notes: '全組結論。開場被拖斷的海纜，在這裡重新接上。回扣結構性權力：掌握基礎設施的人，就能參與制定規則。' },
   { id: 'discuss', sec: '結尾', who: '全組', layout: 'top', draw: (u, T) => sceneHorizon(u, T), html: PANEL.discuss, notes: '開放討論。可以先請台下針對 Q3 舉手投票，再請不同選擇的同學說明理由。' },
   { id: 'sources', sec: '結尾', who: '全組', layout: 'top', draw: (u, T) => sceneHorizon(u, T, .45), html: PANEL.sources, notes: '參考資料。報告前請各組員補上自己引用的新聞連結與日期。' }
